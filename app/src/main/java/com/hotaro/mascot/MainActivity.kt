@@ -1,48 +1,101 @@
 package com.hotaro.mascot
 
+import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import com.hotaro.mascot.ui.theme.StrictClockTheme
-import androidx.compose.ui.Modifier
-import com.hotaro.mascot.ui.StrictClockApp
-import com.hotaro.mascot.service.AlarmService
-
 import androidx.activity.enableEdgeToEdge
-import androidx.core.view.WindowCompat
-import androidx.lifecycle.lifecycleScope
-import kotlinx.coroutines.launch
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.lifecycle.ViewModelProvider
+import com.hotaro.mascot.service.AlarmService
+import com.hotaro.mascot.ui.AlarmViewModel
+import com.hotaro.mascot.ui.AlarmViewModelFactory
+import com.hotaro.mascot.ui.StrictClockApp
+import com.hotaro.mascot.ui.theme.LocalCoquettePalette
+import com.hotaro.mascot.ui.theme.StrictClockTheme
+
+data class LaunchAlarmIntentState(
+    val isWakeUp: Boolean = false,
+    val isWakeUpCheck: Boolean = false,
+    val alarmId: Int = -1,
+    val challengeType: String = "MATH"
+)
 
 class MainActivity : ComponentActivity() {
+
+    private var launchState by mutableStateOf(LaunchAlarmIntentState())
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        
-        lifecycleScope.launch {
-            UpdateChecker.check(this@MainActivity, BuildConfig.VERSION_NAME)
-        }
-        window.statusBarColor = android.graphics.Color.TRANSPARENT
-        window.navigationBarColor = android.graphics.Color.TRANSPARENT
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            window.navigationBarDividerColor = android.graphics.Color.TRANSPARENT
-        }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            window.isNavigationBarContrastEnforced = false
-        }
-        val isWakeUp = intent.getBooleanExtra("IS_WAKE_UP", false) || AlarmService.isRinging
-        val challengeType = intent.getStringExtra("CHALLENGE_TYPE")?.takeIf { it != "None" } ?: if (AlarmService.isRinging) AlarmService.currentChallengeType else "None"
-        val qrCodeData = intent.getStringExtra("QR_CODE_DATA")?.takeIf { it.isNotEmpty() } ?: if (AlarmService.isRinging) AlarmService.currentQrCodeData else ""
-        val qrCodeName = intent.getStringExtra("QR_CODE_NAME")?.takeIf { it.isNotEmpty() } ?: if (AlarmService.isRinging) AlarmService.currentQrCodeName else ""
-        val cameraObject = intent.getStringExtra("CAMERA_OBJECT")?.takeIf { it.isNotEmpty() } ?: if (AlarmService.isRinging) AlarmService.currentCameraObject else ""
-        val mathOperations = intent.getStringExtra("MATH_OPERATIONS")?.takeIf { it.isNotEmpty() } ?: if (AlarmService.isRinging) AlarmService.currentMathOperations else ""
-        val mathDifficulty = intent.getStringExtra("MATH_DIFFICULTY")?.takeIf { it.isNotEmpty() } ?: if (AlarmService.isRinging) AlarmService.currentMathDifficulty else ""
 
-        if (isWakeUp) {
+        updateLaunchStateFromIntent(intent)
+
+        val app = application as StrictClockApplication
+        val factory = AlarmViewModelFactory(
+            application = app,
+            repository = app.repository,
+            scheduler = app.scheduler,
+            prefsRepository = app.userPreferencesRepository
+        )
+        val alarmViewModel = ViewModelProvider(this, factory)[AlarmViewModel::class.java]
+
+        setContent {
+            StrictClockTheme {
+                val palette = LocalCoquettePalette.current
+                Surface(
+                    modifier = Modifier.fillMaxSize(),
+                    color = palette.background
+                ) {
+                    StrictClockApp(
+                        viewModel = alarmViewModel,
+                        launchState = launchState,
+                        onClearLaunchFlags = {
+                            launchState = LaunchAlarmIntentState()
+                            applyLockScreenFlags(false)
+                        }
+                    )
+                }
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        updateLaunchStateFromIntent(intent)
+    }
+
+    private fun updateLaunchStateFromIntent(incoming: Intent?) {
+        val isWakeUp = (incoming?.getBooleanExtra("IS_WAKE_UP", false) == true) || AlarmService.isRinging
+        val isWakeUpCheck = incoming?.getBooleanExtra("IS_WAKE_UP_CHECK", false) == true
+        val alarmId = incoming?.getIntExtra("ALARM_ID", -1)?.takeIf { it > 0 }
+            ?: if (AlarmService.isRinging) AlarmService.currentAlarmId else -1
+        val challengeType = incoming?.getStringExtra("CHALLENGE_TYPE")
+            ?.takeIf { it.isNotBlank() && it != "None" }
+            ?: AlarmService.currentChallengeType
+
+        launchState = LaunchAlarmIntentState(
+            isWakeUp = isWakeUp,
+            isWakeUpCheck = isWakeUpCheck,
+            alarmId = alarmId,
+            challengeType = challengeType
+        )
+
+        if (isWakeUp || isWakeUpCheck) {
+            applyLockScreenFlags(true)
+        }
+    }
+
+    private fun applyLockScreenFlags(enable: Boolean) {
+        if (enable) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
                 setShowWhenLocked(true)
                 setTurnScreenOn(true)
@@ -50,22 +103,22 @@ class MainActivity : ComponentActivity() {
                 @Suppress("DEPRECATION")
                 window.addFlags(
                     WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or
-                    WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON
+                        WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON
                 )
             }
             window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        }
-
-        setContent {
-            StrictClockTheme {
-                // A surface container using the 'background' color from the theme
-                Surface(
-                    modifier = Modifier.fillMaxSize(),
-                    color = MaterialTheme.colorScheme.background
-                ) {
-                    StrictClockApp(isWakeUp = isWakeUp, challengeType = challengeType, qrCodeData = qrCodeData, qrCodeName = qrCodeName, cameraObject = cameraObject, mathOperations = mathOperations, mathDifficulty = mathDifficulty)
-                }
+        } else {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+                setShowWhenLocked(false)
+                setTurnScreenOn(false)
+            } else {
+                @Suppress("DEPRECATION")
+                window.clearFlags(
+                    WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or
+                        WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON
+                )
             }
+            window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         }
     }
 }
