@@ -5,6 +5,10 @@ import kotlinx.coroutines.flow.Flow
 class AlarmRepository(private val alarmDao: AlarmDao) {
     val allAlarms: Flow<List<AlarmEntity>> = alarmDao.getAllAlarms()
 
+    suspend fun getActiveAlarmsSync(): List<AlarmEntity> {
+        return alarmDao.getActiveAlarmsSync()
+    }
+
     suspend fun getAlarmById(id: Int): AlarmEntity? {
         return alarmDao.getAlarmById(id)
     }

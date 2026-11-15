@@ -56,6 +56,9 @@ android {
     }
     testOptions {
         unitTests.isIncludeAndroidResources = true
+        unitTests.all {
+            it.jvmArgs("-Duser.language=en", "-Duser.country=US")
+        }
     }
     packaging {
         resources {
@@ -81,15 +84,6 @@ dependencies {
     implementation("androidx.compose.ui:ui-text-google-fonts")
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-extended")
-    
-    // Legacy CameraX / ML Kit (to be removed cleanly once Wave 3 drops QR/Camera views)
-    val camerax_version = "1.3.1"
-    implementation("androidx.camera:camera-core:${camerax_version}")
-    implementation("androidx.camera:camera-camera2:${camerax_version}")
-    implementation("androidx.camera:camera-lifecycle:${camerax_version}")
-    implementation("androidx.camera:camera-view:${camerax_version}")
-    implementation("com.google.android.gms:play-services-mlkit-barcode-scanning:18.3.0")
-    implementation("com.google.android.gms:play-services-mlkit-image-labeling:16.0.8")
     
     // DataStore Preferences
     implementation("androidx.datastore:datastore-preferences:1.0.0")

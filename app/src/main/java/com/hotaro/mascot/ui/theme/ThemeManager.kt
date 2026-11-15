@@ -1,11 +1,12 @@
 package com.hotaro.mascot.ui.theme
 
+import android.content.Context
+import com.hotaro.mascot.data.UserPreferencesRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import com.hotaro.mascot.data.UserPreferencesRepository
 
 object ThemeManager {
     private var repository: UserPreferencesRepository? = null
@@ -24,13 +25,14 @@ object ThemeManager {
             repo.isAmoledFlow.collect { _isAmoled.value = it }
         }
     }
+
     private val _isAmoled = MutableStateFlow(false)
     val isAmoled: StateFlow<Boolean> = _isAmoled.asStateFlow()
 
     private val _activeScheme = MutableStateFlow("Dynamic")
     val activeScheme: StateFlow<String> = _activeScheme.asStateFlow()
 
-    private val _themeMode = MutableStateFlow("System")
+    private val _themeMode = MutableStateFlow("light_pink")
     val themeMode: StateFlow<String> = _themeMode.asStateFlow()
 
     fun setAmoled(value: Boolean) {
@@ -46,38 +48,18 @@ object ThemeManager {
     fun setThemeMode(mode: String) {
         _themeMode.value = mode
         scope?.launch { repository?.saveThemeMode(mode) }
-        if (mode == "Light" && _isAmoled.value) {
+        if ((mode == "Light" || mode == "light_pink") && _isAmoled.value) {
             setAmoled(false)
         }
     }
 
-    private val _aiStatus = MutableStateFlow("Checking...")
+    private val _aiStatus = MutableStateFlow("Hazır")
     val aiStatus: StateFlow<String> = _aiStatus.asStateFlow()
 
-    fun checkAiStatus(context: android.content.Context) {
-        try {
-            val moduleInstallClient = com.google.android.gms.common.moduleinstall.ModuleInstall.getClient(context)
-            val optionalModuleApi = com.google.mlkit.vision.barcode.BarcodeScanning.getClient()
-            moduleInstallClient.areModulesAvailable(optionalModuleApi)
-                .addOnSuccessListener { response ->
-                    if (response.areModulesAvailable()) {
-                        _aiStatus.value = "Ready and Verified"
-                    } else {
-                        _aiStatus.value = "Downloading AI Models..."
-                        val request = com.google.android.gms.common.moduleinstall.ModuleInstallRequest.newBuilder()
-                            .addApi(optionalModuleApi)
-                            .build()
-                        moduleInstallClient.installModules(request)
-                            .addOnSuccessListener {
-                                _aiStatus.value = "Ready and Verified"
-                            }
-                    }
-                }
-                .addOnFailureListener {
-                    _aiStatus.value = "Play Services Error"
-                }
-        } catch (e: Exception) {
-            _aiStatus.value = "Error checking AI"
-        }
+    /**
+     * Retained as a clean no-op compatibility stub until Wave 3 removes legacy SettingsScreen.
+     */
+    fun checkAiStatus(@Suppress("UNUSED_PARAMETER") context: Context) {
+        _aiStatus.value = "Hazır"
     }
 }

@@ -1,3 +1,4 @@
 <resources>
-    <string name="app_name">mascot</string>
+    <string name="app_name">AlarM</string>
+    <string name="accessibility_service_description">Alarm çalarken kapatma menüsünü engelleyerek görevi tamamlamadan sesi kesmeyi önler.</string>
 </resources>
