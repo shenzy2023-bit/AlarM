@@ -367,15 +367,8 @@ fun MissionShellScaffold(
 ) {
     val palette = LocalCoquettePalette.current
     if (!showChrome) {
-        val mod = if (scrollable) {
-            Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-        } else {
-            Modifier.fillMaxWidth()
-        }
         Column(
-            modifier = mod,
+            modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(14.dp),
             content = content
         )
