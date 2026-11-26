@@ -1,5 +1,12 @@
 package com.efe.alarm.ui.screens
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
@@ -18,12 +25,14 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -52,11 +61,18 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.efe.alarm.domain.missions.MissionType
 import com.efe.alarm.ui.theme.CoquetteCard
 import com.efe.alarm.ui.theme.CoquettePalette
+import com.efe.alarm.ui.theme.LocalMotionEnabled
+import com.efe.alarm.ui.theme.Motion
 import com.efe.alarm.ui.theme.PrimaryPinkButton
 import com.efe.alarm.ui.theme.StitchTextStyles
 import com.efe.alarm.ui.theme.TabularDigitsStyle
@@ -305,17 +321,14 @@ internal fun HomeTopHeader(
                             tint = palette.primaryDeep,
                             modifier = Modifier.size(15.dp)
                         )
-                        Text(
+                        LiveClockText(
                             text = liveClockText(),
                             color = palette.textSecondary,
                             style = TabularDigitsStyle.copy(
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.ExtraBold
-                            ),
-                            maxLines = 1,
-                            softWrap = false
-                        )
-                    }
+                            )
+                        )                    }
                 }
             }
         }
@@ -579,10 +592,11 @@ internal fun QuickMissionTestTray(
             )
         }
 
-        LazyRow(
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            contentPadding = PaddingValues(vertical = 2.dp)
-        ) {
+        Box(modifier = Modifier.fillMaxWidth()) {
+            LazyRow(
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                contentPadding = PaddingValues(top = 2.dp, bottom = 2.dp, end = 36.dp)
+            ) {
             items(
                 items = MissionType.entries,
                 key = { it.storageKey }
@@ -595,7 +609,7 @@ internal fun QuickMissionTestTray(
                     shape = RoundedCornerShape(18.dp),
                     color = palette.cardSurface,
                     border = BorderStroke(1.dp, palette.borderSubtle),
-                    shadowElevation = 3.dp
+                    shadowElevation = if (palette.isOled) 0.dp else 3.dp
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
@@ -633,6 +647,23 @@ internal fun QuickMissionTestTray(
                     }
                 }
             }
+        }
+
+        // Soft right edge fade so the clipped third tile reads as "more to scroll" instead of
+        // looking like a layout bug.
+        Box(
+            modifier = Modifier
+                .align(Alignment.CenterEnd)
+                .fillMaxHeight()
+                .width(40.dp)
+                .background(
+                    brush = Brush.horizontalGradient(
+                        0f to palette.background.copy(alpha = 0f),
+                        0.55f to palette.background.copy(alpha = 0.72f),
+                        1f to palette.background
+                    )
+                )
+            )
         }
     }
 }
@@ -721,6 +752,7 @@ internal fun EmptyAlarmsCoquetteCard(
             Box(
                 modifier = Modifier
                     .size(56.dp)
+                    .offset(y = rememberGentleFloat())
                     .clip(CircleShape)
                     .background(palette.surfaceSecondary),
                 contentAlignment = Alignment.Center
@@ -751,4 +783,89 @@ internal fun EmptyAlarmsCoquetteCard(
             )
         }
     }
+}
+
+/**
+ * Dashboard clock (`HH:mm:ss`) where only the seconds roll.
+ *
+ * Minutes and hours stay perfectly still so the header never jitters, while the seconds use a
+ * short vertical slide that reads as a quiet, mechanical tick. The whole value is exposed as a
+ * single accessibility text so screen readers still announce `08:40:24`, not individual digits.
+ */
+@Composable
+private fun LiveClockText(
+    text: String,
+    color: Color,
+    style: TextStyle
+) {
+    val motionEnabled = LocalMotionEnabled.current
+    val parts = text.split(":")
+    val staticPart = if (parts.size >= 3) {
+        parts.take(2).joinToString(":") + ":"
+    } else {
+        text
+    }
+    val secondsPart = if (parts.size >= 3) parts[2] else ""
+
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.clearAndSetSemantics {
+            this.text = AnnotatedString(text)
+        }
+    ) {
+        Text(
+            text = staticPart,
+            color = color,
+            style = style,
+            maxLines = 1,
+            softWrap = false
+        )
+        if (secondsPart.isNotEmpty()) {
+            AnimatedContent(
+                targetState = secondsPart,
+                transitionSpec = {
+                    if (!motionEnabled) {
+                        fadeIn(tween(0)) togetherWith fadeOut(tween(0))
+                    } else {
+                        (
+                            slideInVertically(tween(Motion.Fast, easing = Motion.Decelerate)) { it } +
+                                fadeIn(tween(Motion.Instant))
+                            ).togetherWith(
+                            slideOutVertically(tween(Motion.Fast, easing = Motion.Accelerate)) { -it } +
+                                fadeOut(tween(Motion.Instant))
+                        )
+                    }
+                },
+                label = "clockSeconds"
+            ) { seconds ->
+                Text(
+                    text = seconds,
+                    color = color,
+                    style = style,
+                    maxLines = 1,
+                    softWrap = false
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Small decorative float used by empty-state illustrations: a 3dp breathing loop that pauses
+ * automatically when the system asks for reduced motion.
+ */
+@Composable
+internal fun rememberGentleFloat(enabled: Boolean = true): Dp {
+    if (!enabled || !LocalMotionEnabled.current) return 0.dp
+    val transition = rememberInfiniteTransition(label = "gentleFloat")
+    val offset by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 3800, easing = LinearEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "gentleFloatOffset"
+    )
+    return (offset * 3f).dp
 }

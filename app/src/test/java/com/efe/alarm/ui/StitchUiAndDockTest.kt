@@ -36,6 +36,7 @@ import com.efe.alarm.ui.theme.CoquettePalette
 import com.efe.alarm.ui.theme.CoquetteTheme
 import com.efe.alarm.ui.theme.DockTab
 import com.efe.alarm.ui.theme.LocalCoquettePalette
+import com.efe.alarm.ui.theme.StitchAmoledTokens
 import com.efe.alarm.ui.theme.StitchDarkNeonTokens
 import com.efe.alarm.ui.theme.StitchLightTokens
 import com.efe.alarm.ui.theme.ThemeManager
@@ -292,8 +293,50 @@ class StitchUiAndDockTest {
 
         val palette = requireNotNull(capturedPalette)
         assertTrue(palette.isDark)
+        assertTrue(palette.isOled)
         assertEquals(Color.Black, palette.background)
-        assertEquals(Color(0xFF0E050A), palette.cardSurface)
+        assertEquals(StitchAmoledTokens.CardSurface, palette.cardSurface)
+        // AMOLED must not reuse the neon secondary surfaces: they read as grey slabs on black.
+        assertEquals(StitchAmoledTokens.SurfaceSecondary, palette.surfaceSecondary)
+        assertEquals(StitchAmoledTokens.Overlay, palette.overlay)
+    }
+
+    @Test
+    fun amoledTokens_keepTextAndBordersLegibleOnTrueBlack() {
+        val card = StitchAmoledTokens.CardSurface
+        val secondary = StitchAmoledTokens.SurfaceSecondary
+
+        val mutedOnCard = contrastRatio(StitchAmoledTokens.TextMuted, card)
+        assertTrue(
+            "AMOLED TextMuted on CardSurface contrast was $mutedOnCard",
+            mutedOnCard >= WCAG_AA_MIN_CONTRAST
+        )
+
+        val mutedOnSecondary = contrastRatio(StitchAmoledTokens.TextMuted, secondary)
+        assertTrue(
+            "AMOLED TextMuted on SurfaceSecondary contrast was $mutedOnSecondary",
+            mutedOnSecondary >= WCAG_AA_MIN_CONTRAST
+        )
+
+        val primaryDeepOnSecondary = contrastRatio(StitchAmoledTokens.PrimaryDeep, secondary)
+        assertTrue(
+            "AMOLED PrimaryDeep on SurfaceSecondary contrast was $primaryDeepOnSecondary",
+            primaryDeepOnSecondary >= WCAG_AA_MIN_CONTRAST
+        )
+
+        // A hairline must still be perceivable against the near-black card.
+        val borderOnCard = contrastRatio(StitchAmoledTokens.BorderSubtle, card)
+        assertTrue(
+            "AMOLED BorderSubtle on CardSurface contrast was $borderOnCard",
+            borderOnCard >= 1.6
+        )
+
+        // ...but the card surface itself must stay almost black for OLED power saving.
+        val cardOnCanvas = contrastRatio(card, StitchAmoledTokens.Background)
+        assertTrue(
+            "AMOLED CardSurface on Background contrast was $cardOnCanvas",
+            cardOnCanvas <= 1.08
+        )
     }
 
     @Test
@@ -308,6 +351,7 @@ class StitchUiAndDockTest {
         composeTestRule.waitForIdle()
 
         val palette = requireNotNull(capturedPalette)
+        assertFalse(palette.isOled)
         assertEquals(StitchDarkNeonTokens.Background, palette.background)
         assertEquals(StitchDarkNeonTokens.CardSurface, palette.cardSurface)
     }

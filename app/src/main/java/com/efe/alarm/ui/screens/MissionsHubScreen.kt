@@ -1,5 +1,12 @@
 package com.efe.alarm.ui.screens
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -22,16 +29,22 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -43,6 +56,7 @@ import com.efe.alarm.ui.AlarmViewModel
 import com.efe.alarm.ui.MissionPreviewRequest
 import com.efe.alarm.ui.theme.CoquetteCard
 import com.efe.alarm.ui.theme.DockMetrics
+import com.efe.alarm.ui.theme.Motion
 import com.efe.alarm.ui.theme.LaceDivider
 import com.efe.alarm.ui.theme.LocalCoquettePalette
 import com.efe.alarm.ui.theme.MiniBowBadge
@@ -62,6 +76,8 @@ private data class MissionSelectionState(
 fun MissionsHubScreen(viewModel: AlarmViewModel) {
     val palette = LocalCoquettePalette.current
     val missionStates = remember { mutableStateMapOf<MissionType, MissionSelectionState>() }
+    // One card open at a time keeps the hub scannable: seven fully expanded cards were a wall.
+    var expandedKey by rememberSaveable { mutableStateOf<String?>(null) }
 
     LazyColumn(
         modifier = Modifier
@@ -101,6 +117,10 @@ fun MissionsHubScreen(viewModel: AlarmViewModel) {
                 mission = mission,
                 selectedDifficulty = currentState.difficulty,
                 selectedRounds = currentState.rounds,
+                expanded = expandedKey == mission.storageKey,
+                onToggleExpanded = {
+                    expandedKey = if (expandedKey == mission.storageKey) null else mission.storageKey
+                },
                 onSelectDifficulty = { difficulty ->
                     missionStates[mission] = currentState.copy(difficulty = difficulty)
                 },
@@ -126,18 +146,28 @@ private fun MissionHubCard(
     mission: MissionType,
     selectedDifficulty: MissionDifficulty,
     selectedRounds: Int,
+    expanded: Boolean,
+    onToggleExpanded: () -> Unit,
     onSelectDifficulty: (MissionDifficulty) -> Unit,
     onSelectRounds: (Int) -> Unit,
     onTestMission: () -> Unit
 ) {
     val palette = LocalCoquettePalette.current
+    val chevronRotation by animateFloatAsState(
+        targetValue = if (expanded) 180f else 0f,
+        animationSpec = Motion.settle(),
+        label = "hubChevron_${mission.storageKey}"
+    )
 
     CoquetteCard(
         modifier = Modifier.fillMaxWidth(),
+        isActive = expanded,
         contentPadding = PaddingValues(16.dp)
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(role = Role.Button, onClick = onToggleExpanded),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
@@ -177,13 +207,32 @@ private fun MissionHubCard(
 
             Spacer(modifier = Modifier.width(8.dp))
             MiniBowBadge(text = "$selectedRounds Tur")
+            Spacer(modifier = Modifier.width(2.dp))
+            Icon(
+                imageVector = Icons.Rounded.KeyboardArrowDown,
+                contentDescription = if (expanded) "Görev ayarlarını kapat" else "Görev ayarlarını aç",
+                tint = palette.textSecondary,
+                modifier = Modifier
+                    .size(22.dp)
+                    .graphicsLayer { rotationZ = chevronRotation }
+            )
         }
 
-        Spacer(modifier = Modifier.height(12.dp))
-        LaceDivider()
-        Spacer(modifier = Modifier.height(12.dp))
+        AnimatedVisibility(
+            visible = expanded,
+            enter = expandVertically(
+                animationSpec = tween(Motion.Base, easing = Motion.Decelerate)
+            ) + fadeIn(tween(Motion.Base)),
+            exit = shrinkVertically(
+                animationSpec = tween(Motion.Fast, easing = Motion.Accelerate)
+            ) + fadeOut(tween(Motion.Fast))
+        ) {
+            Column {
+                Spacer(modifier = Modifier.height(12.dp))
+                LaceDivider()
+                Spacer(modifier = Modifier.height(12.dp))
 
-        Text(
+                Text(
             text = "Zorluk Seviyesi",
             color = palette.textSecondary,
             style = StitchTextStyles.Caption.copy(fontWeight = FontWeight.Bold)
@@ -239,12 +288,14 @@ private fun MissionHubCard(
 
         Spacer(modifier = Modifier.height(14.dp))
 
-        PrimaryPinkButton(
-            text = "Görevi Dene",
-            leadingIcon = Icons.Rounded.PlayArrow,
-            onClick = onTestMission,
-            modifier = Modifier.fillMaxWidth()
-        )
+                PrimaryPinkButton(
+                    text = "Görevi Dene",
+                    leadingIcon = Icons.Rounded.PlayArrow,
+                    onClick = onTestMission,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        }
     }
 }
 

@@ -29,7 +29,11 @@ import androidx.compose.material.icons.rounded.TipsAndUpdates
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -42,6 +46,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.efe.alarm.ui.theme.CoquettePalette
+import com.efe.alarm.ui.theme.Motion
 import com.efe.alarm.ui.theme.StitchTextStyles
 import com.efe.alarm.ui.theme.TabularDigitsStyle
 import com.efe.alarm.utils.PermissionHelper
@@ -88,6 +93,11 @@ internal fun PermissionProgressCard(
     grantedCount: Int
 ) {
     val progress = (grantedCount.coerceIn(0, 4)) / 4f
+    val animatedProgress by animateFloatAsState(
+        targetValue = progress,
+        animationSpec = tween(durationMillis = 700, easing = Motion.Decelerate),
+        label = "gateProgressArc"
+    )
     val trackColor = palette.surfaceSecondary
     val activeColor = if (grantedCount == 4) palette.success else palette.primary
 
@@ -121,7 +131,7 @@ internal fun PermissionProgressCard(
                         drawArc(
                             color = activeColor,
                             startAngle = -90f,
-                            sweepAngle = 360f * progress,
+                            sweepAngle = 360f * animatedProgress,
                             useCenter = false,
                             style = Stroke(width = 5.dp.toPx(), cap = StrokeCap.Round)
                         )
@@ -186,14 +196,21 @@ internal fun PermissionRowCard(
     isExternalAction: Boolean,
     onActionClick: () -> Unit
 ) {
+    val rowBorderColor by animateColorAsState(
+        targetValue = if (isGranted) {
+            palette.success.copy(alpha = 0.4f)
+        } else {
+            palette.borderSubtle
+        },
+        animationSpec = tween(Motion.Base),
+        label = "permissionRowBorder"
+    )
+
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
         color = palette.surfaceTint,
-        border = BorderStroke(
-            width = 1.dp,
-            color = if (isGranted) palette.success.copy(alpha = 0.4f) else palette.borderSubtle
-        )
+        border = BorderStroke(width = 1.dp, color = rowBorderColor)
     ) {
         Row(
             modifier = Modifier

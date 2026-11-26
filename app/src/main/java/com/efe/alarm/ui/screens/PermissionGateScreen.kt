@@ -6,6 +6,8 @@ import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -37,6 +39,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -44,6 +47,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.semantics.Role
@@ -56,6 +62,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import com.efe.alarm.ui.theme.CoquetteCard
 import com.efe.alarm.ui.theme.LaceDivider
 import com.efe.alarm.ui.theme.LocalCoquettePalette
+import com.efe.alarm.ui.theme.Motion
 import com.efe.alarm.ui.theme.PrimaryPinkButton
 import com.efe.alarm.ui.theme.RibbonBanner
 import com.efe.alarm.ui.theme.StitchTextStyles
@@ -130,17 +137,61 @@ fun PermissionGateScreen(onDismiss: () -> Unit) {
         }
     }
 
+    // The gate replaces the whole window, so it must paint its own backdrop. A flat scrim over
+    // an empty window used to read as a washed-out mauve sheet.
+    var revealed by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { revealed = true }
+    val cardProgress by animateFloatAsState(
+        targetValue = if (revealed) 1f else 0f,
+        animationSpec = tween(Motion.Emphasized, easing = Motion.Decelerate),
+        label = "gateCardEntrance"
+    )
+
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(palette.overlay)
-            .statusBarsPadding()
-            .navigationBarsPadding()
-            .padding(horizontal = 16.dp, vertical = 16.dp),
-        contentAlignment = Alignment.Center
+            .background(
+                Brush.verticalGradient(
+                    listOf(
+                        palette.background,
+                        palette.surfaceTint,
+                        palette.background
+                    )
+                )
+            )
     ) {
+        // Soft pink halo behind the sheet so the backdrop has depth without stealing focus.
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.radialGradient(
+                        colors = listOf(
+                            palette.primary.copy(alpha = 0.14f),
+                            Color.Transparent
+                        )
+                    )
+                )
+        )
+
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .padding(horizontal = 16.dp, vertical = 16.dp),
+            contentAlignment = Alignment.Center
+        ) {
         CoquetteCard(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .graphicsLayer {
+                    alpha = cardProgress
+                    val s = 0.96f + 0.04f * cardProgress
+                    scaleX = s
+                    scaleY = s
+                    translationY = (1f - cardProgress) * 28f
+                },
             cornerRadius = 28.dp,
             contentPadding = PaddingValues(18.dp)
         ) {
@@ -305,6 +356,7 @@ fun PermissionGateScreen(onDismiss: () -> Unit) {
                     )
                 }
             }
+        }
         }
     }
 }

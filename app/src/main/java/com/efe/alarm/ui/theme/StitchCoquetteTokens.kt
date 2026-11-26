@@ -59,6 +59,41 @@ object StitchDarkNeonTokens {
     val Overlay = Color(0xB3090306)
 }
 
+/**
+ * AMOLED variant of the dark neon palette.
+ *
+ * True black canvas with an almost-black card surface. Because OLED cannot show shadows and
+ * near-black surfaces are indistinguishable from the background, this palette is a *separate*
+ * token set rather than a copy of [StitchDarkNeonTokens]: surface separation comes from a
+ * slightly brighter border plus a rim light (see `CoquetteCard`), not from elevation.
+ *
+ * Contrast notes (measured against the card surface):
+ * - `BorderSubtle` 1.71:1 -> a hairline is visible without turning into a grey outline.
+ * - `TextMuted` 5.61:1, `PrimaryDeep` 6.46:1 on `SurfaceSecondary` -> both clear WCAG AA.
+ * - `Overlay` is pure black at 70% so dimming never washes the screen to mauve.
+ */
+object StitchAmoledTokens {
+    val Background = Color(0xFF000000)
+    val CardSurface = Color(0xFF080405)
+    val SurfaceSecondary = Color(0xFF170B12)
+    val SurfaceTint = Color(0xFF140A10)
+    val BorderSubtle = Color(0xFF5A2440)
+    val BorderActive = Color(0xFFFF4D8D)
+    val ShadowPink = Color(0xFF000000)
+    val TextPrimary = Color(0xFFFFF1F6)
+    val TextSecondary = Color(0xFFF4B6CF)
+    val TextMuted = Color(0xFFB0758E)
+    val TextInverse = Color(0xFFFFFFFF)
+    val Primary = Color(0xFFFF4D8D)
+    val PrimaryDeep = Color(0xFFFF5C97)
+    val PrimarySoft = Color(0xFFFF9EC0)
+    val AccentCoral = Color(0xFFFF6B9E)
+    val Success = Color(0xFF10B981)
+    val Danger = Color(0xFFF43F5E)
+    val Warning = Color(0xFFF59E0B)
+    val Overlay = Color(0xB3000000)
+}
+
 @Immutable
 data class CoquettePalette(
     val isDark: Boolean,
@@ -80,7 +115,9 @@ data class CoquettePalette(
     val success: Color,
     val danger: Color,
     val warning: Color,
-    val overlay: Color
+    val overlay: Color,
+    /** True for the AMOLED palette: no drop shadows, rim-light borders, black glass. */
+    val isOled: Boolean = false
 )
 
 fun lightCoquettePalette(): CoquettePalette = CoquettePalette(
@@ -136,9 +173,28 @@ fun darkCoquettePalette(): CoquettePalette = CoquettePalette(
  * Kept here (instead of inline in [CoquetteTheme]) so settings previews and the theme itself
  * can never drift apart.
  */
-fun amoledCoquettePalette(): CoquettePalette = darkCoquettePalette().copy(
-    background = Color.Black,
-    cardSurface = Color(0xFF0E050A)
+fun amoledCoquettePalette(): CoquettePalette = CoquettePalette(
+    isDark = true,
+    background = StitchAmoledTokens.Background,
+    cardSurface = StitchAmoledTokens.CardSurface,
+    surfaceSecondary = StitchAmoledTokens.SurfaceSecondary,
+    surfaceTint = StitchAmoledTokens.SurfaceTint,
+    borderSubtle = StitchAmoledTokens.BorderSubtle,
+    borderActive = StitchAmoledTokens.BorderActive,
+    shadowPink = StitchAmoledTokens.ShadowPink,
+    textPrimary = StitchAmoledTokens.TextPrimary,
+    textSecondary = StitchAmoledTokens.TextSecondary,
+    textMuted = StitchAmoledTokens.TextMuted,
+    textInverse = StitchAmoledTokens.TextInverse,
+    primary = StitchAmoledTokens.Primary,
+    primaryDeep = StitchAmoledTokens.PrimaryDeep,
+    primarySoft = StitchAmoledTokens.PrimarySoft,
+    accentCoral = StitchAmoledTokens.AccentCoral,
+    success = StitchAmoledTokens.Success,
+    danger = StitchAmoledTokens.Danger,
+    warning = StitchAmoledTokens.Warning,
+    overlay = StitchAmoledTokens.Overlay,
+    isOled = true
 )
 
 val LocalCoquettePalette = staticCompositionLocalOf { lightCoquettePalette() }

@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -49,6 +50,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
@@ -405,15 +407,28 @@ private fun CrescentMoonBadge(
     palette: CoquettePalette,
     badgeText: String
 ) {
-    Box(modifier = Modifier.size(80.dp)) {
+    Box(
+        modifier = Modifier
+            .size(80.dp)
+            .offset(y = rememberGentleFloat())
+    ) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .clip(RoundedCornerShape(20.dp))
                 .background(
-                    Brush.linearGradient(
-                        listOf(palette.surfaceSecondary, palette.cardSurface)
-                    )
+                    if (palette.isOled) {
+                        Brush.radialGradient(
+                            listOf(
+                                palette.primary.copy(alpha = 0.16f),
+                                Color.Transparent
+                            )
+                        )
+                    } else {
+                        Brush.linearGradient(
+                            listOf(palette.surfaceSecondary, palette.cardSurface)
+                        )
+                    }
                 ),
             contentAlignment = Alignment.Center
         ) {
@@ -480,7 +495,8 @@ internal fun AlarmListCard(
     onToggleActive: (Boolean) -> Unit,
     onTestMission: () -> Unit,
     onEdit: () -> Unit,
-    onDelete: () -> Unit
+    onDelete: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val mission = MissionType.fromStorageKey(alarm.challengeType)
     val difficulty = MissionDifficulty.fromStorageKey(alarm.difficulty)
@@ -488,7 +504,7 @@ internal fun AlarmListCard(
     val isOneTime = AlarmUtils.isOneTime(alarm.daysOfWeek)
 
     CoquetteCard(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         isActive = alarm.isActive,
         containerColor = if (alarm.isActive) palette.cardSurface else palette.cardSurface.copy(alpha = 0.78f),
         contentPadding = PaddingValues(16.dp)

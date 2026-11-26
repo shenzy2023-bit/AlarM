@@ -89,7 +89,7 @@ app/src/main/java/com/efe/alarm/
 │   │                             # AlarmRingingScreen (+ AlarmRingingComponents, EmergencyPinDialog),
 │   │                             # MissionsHubScreen, StreakScreen, ProfileSettingsScreen,
 │   │                             # PermissionGateScreen (+ PermissionGateComponents), WakeUpCheckModal
-│   └── theme/                    # StitchCoquetteTokens.kt, CoquetteComponents.kt, Theme.kt, ThemeManager.kt, Type.kt
+│   └── theme/                    # StitchCoquetteTokens.kt, CoquetteComponents.kt, Theme.kt, ThemeManager.kt, Motion.kt, Type.kt
 └── utils/
     ├── AlarmUtils.kt             # Next trigger time calculation & formatting
     ├── MediaUtils.kt             # Ringtone/sound playback helpers
@@ -115,15 +115,26 @@ Only the 7 `MissionType` values (`MATH`, `TYPING`, `PATTERN`, `MEMORY`, `STROOP`
 - If you add or modify fields on `AlarmEntity`, you **must** increment the `@Database(version = ...)` in `AppDatabase.kt`, provide an explicit `Migration`, and update `AlarmMigrationAndDaoTest.kt`.
 
 ### 2. Design System & Theming
-- The app supports **Light Pink** (`StitchLightTokens`) and **Dark Neon Pink** (`StitchDarkNeonTokens`) via `LocalCoquettePalette.current` (`CoquettePalette`).
+- The app supports **Light Pink** (`StitchLightTokens`), **Dark Neon Pink** (`StitchDarkNeonTokens`) and **AMOLED Black** (`StitchAmoledTokens`) via `LocalCoquettePalette.current` (`CoquettePalette`).
 - **Do not hardcode colors** in UI composables; always use `LocalCoquettePalette.current` tokens and `StitchTextStyles` / `CoquetteComponents`.
+- **AMOLED rules** (`palette.isOled == true`): true-black `background`, near-black `cardSurface`, **no drop shadows** (invisible on OLED), separation comes from the rim-light border baked into `CoquetteCard` / `PrimaryPinkButton` / dock, and `surfaceSecondary` must stay near-black (`#170B12`) instead of the neon `#2E1422`. Any new surface that uses `shadow()` or a `linearGradient(cardSurface, surfaceSecondary)` must branch on `isOled`.
+- **Contrast budget:** AMOLED text tokens are tuned to clear WCAG AA on the near-black card (`TextMuted` 5.6:1, `PrimaryDeep` 6.5:1). `StitchUiAndDockTest` asserts these values — update the test only together with the token.
+- **Theme switching** cross-fades *all* palette tokens (320 ms) through `CoquetteTheme`; only `isDark` / `isOled` snap.
 - **Language:** All user-facing UI strings, labels, and notifications are in **Turkish**. Code symbols, KDoc comments, and tests should remain in **English**.
 
-### 3. Compose Layout & State Rules
+### 3. Motion System
+- All animation timing/easing lives in `ui/theme/Motion.kt`. **Never** invent ad-hoc durations in a screen; use `Motion.Instant/Fast/Base/Emphasized/Slow` and `Motion.Standard/Decelerate/Accelerate`.
+- Respect reduced motion: read `LocalMotionEnabled` (provided by `CoquetteTheme` from `ValueAnimator.areAnimatorsEnabled()`) and fall back to `snap()` / `tween(0)`.
+- Animate only through `graphicsLayer` (translation/scale/alpha). No layout-thrashing animations in lists.
+- **Critical path** (ringing dismiss, PIN, permission actions) may fade in but must never delay a tap; entrance animations are capped at `Motion.Slow` and only touch the graphics layer.
+- Tab changes use `AnimatedContent` in `StrictClockApp` (direction = `DockTab.ordinal` delta). Full-screen surfaces (mission preview, alarm editor, stopwatch/timer) are **overlays above the tab host** so both open and close transitions play — do not reintroduce early `return`s for them.
+- Snackbars must use `CoquetteSnackbar` (the Material default renders a white slab on dark/AMOLED palettes).
+
+### 4. Compose Layout & State Rules
 - **Avoid nested `verticalScroll`:** `ComboMissionView` embeds individual mission views as steps. Never wrap an embedded mission view in an unbounded `verticalScroll` inside another scrollable container (causes Compose measurement crashes; see `0bd5c14`).
 - **UI Routing Priority:** `StrictClockApp.kt` enforces a strict priority stack (`AlarmRingingScreen` > `WakeUpCheckModal` > `PermissionGateScreen` > `MissionRunnerScreen` preview > `UtilityOverlay` > `CoquetteDockBar` tabs). Preserve this order so active alarms cannot be bypassed.
 
-### 4. Background Services, Security & Permissions
+### 5. Background Services, Security & Permissions
 - **Emergency PIN (`UserPreferencesRepository`):** PINs must be at least 4 characters and hashed with `PBKDF2WithHmacSHA256` (100,000 iterations, 16-byte random salt). Failed attempts are tracked via `recordPinAttemptResult` (5 failures trigger a 30-second lockout).
 - **Anti-Power-Off (`AntiPowerOffService`):** Only intercepts `com.android.systemui` power/shutdown dialogs when `AlarmService.isRinging` is `true`, throttled to 500ms. **Never** intercept events where `event.packageName == this.packageName`, or internal dialogs like `EmergencyPinDialog` will be dismissed.
 - **BroadcastReceivers (`AlarmReceiver`, `WakeUpCheckReceiver`):** Use `goAsync()` with `withTimeout` when accessing Room/DataStore, and always fall back to a high-priority notification if `startForegroundService` throws on background restrictions.

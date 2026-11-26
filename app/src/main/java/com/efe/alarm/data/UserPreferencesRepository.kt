@@ -26,8 +26,6 @@ class UserPreferencesRepository(context: Context) {
     private val appContext = context.applicationContext
     private val dataStore = appContext.dataStore
 
-    val activeSchemeFlow: Flow<String> = dataStore.data
-        .map { preferences -> preferences[ACTIVE_SCHEME_KEY] ?: "StitchCoquette" }
 
     val themeModeFlow: Flow<String> = dataStore.data
         .map { preferences -> preferences[THEME_MODE_KEY] ?: "light_pink" }
@@ -79,10 +77,6 @@ class UserPreferencesRepository(context: Context) {
 
     val timerMinuteFlow: Flow<Int> = dataStore.data
         .map { preferences -> preferences[TIMER_MINUTE_KEY] ?: 15 }
-
-    suspend fun saveActiveScheme(scheme: String) {
-        dataStore.edit { it[ACTIVE_SCHEME_KEY] = scheme }
-    }
 
     suspend fun saveThemeMode(mode: String) {
         dataStore.edit { it[THEME_MODE_KEY] = mode }
@@ -238,7 +232,6 @@ class UserPreferencesRepository(context: Context) {
     }
 
     companion object {
-        val ACTIVE_SCHEME_KEY = stringPreferencesKey("active_scheme")
         val THEME_MODE_KEY = stringPreferencesKey("theme_mode")
         val IS_AMOLED_KEY = booleanPreferencesKey("is_amoled")
         val DEFAULT_VOLUME_LOCK_KEY = booleanPreferencesKey("default_volume_lock")

@@ -69,6 +69,7 @@ import java.util.Locale
 /**
  * Stitch 1-to-1 Alarmlar ana ekranı (Dashboard).
  */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun AlarmsHomeScreen(
     viewModel: AlarmViewModel,
@@ -254,6 +255,8 @@ fun AlarmsHomeScreen(
                     key = { it.id }
                 ) { alarm ->
                     AlarmListCard(
+                        // Cards glide instead of jumping when one is deleted or reordered.
+                        modifier = Modifier.animateItemPlacement(),
                         palette = palette,
                         alarm = alarm,
                         maxVolumePercent = maxVolumePercent,

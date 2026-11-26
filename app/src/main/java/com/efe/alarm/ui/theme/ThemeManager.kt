@@ -15,9 +15,6 @@ object ThemeManager {
         repository = repo
         scope = coroutineScope
         coroutineScope.launch {
-            repo.activeSchemeFlow.collect { _activeScheme.value = it }
-        }
-        coroutineScope.launch {
             repo.themeModeFlow.collect { _themeMode.value = it }
         }
         coroutineScope.launch {
@@ -27,9 +24,6 @@ object ThemeManager {
 
     private val _isAmoled = MutableStateFlow(false)
     val isAmoled: StateFlow<Boolean> = _isAmoled.asStateFlow()
-
-    private val _activeScheme = MutableStateFlow("Dynamic")
-    val activeScheme: StateFlow<String> = _activeScheme.asStateFlow()
 
     private val _themeMode = MutableStateFlow("light_pink")
     val themeMode: StateFlow<String> = _themeMode.asStateFlow()
@@ -41,11 +35,6 @@ object ThemeManager {
 
     /** Backwards-compatible alias kept for existing call sites. */
     fun setAmoled(value: Boolean) = setAmoledMode(value)
-
-    fun setScheme(scheme: String) {
-        _activeScheme.value = scheme
-        scope?.launch { repository?.saveActiveScheme(scheme) }
-    }
 
     fun setThemeMode(mode: String) {
         _themeMode.value = mode

@@ -58,11 +58,15 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import android.os.SystemClock
 import com.efe.alarm.ui.theme.LaceDivider
 import com.efe.alarm.ui.theme.LocalCoquettePalette
+import com.efe.alarm.ui.theme.Motion
 import com.efe.alarm.ui.theme.PrimaryPinkButton
 import com.efe.alarm.ui.theme.StitchTextStyles
 import kotlinx.coroutines.delay
@@ -132,10 +136,23 @@ fun WakeUpCheckModal(
         label = "wakeCheckProgress"
     )
 
+    // Entrance settle for the check card; never blocks the two action buttons.
+    var entered by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { entered = true }
+    val entrance by animateFloatAsState(
+        targetValue = if (entered) 1f else 0f,
+        animationSpec = tween(Motion.Emphasized, easing = Motion.Decelerate),
+        label = "wakeCheckEntrance"
+    )
+
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(palette.overlay)
+            .background(
+                Brush.verticalGradient(
+                    listOf(palette.background, palette.surfaceTint, palette.background)
+                )
+            )
             .statusBarsPadding()
             .navigationBarsPadding()
             .padding(horizontal = 20.dp, vertical = 16.dp),
@@ -146,11 +163,23 @@ fun WakeUpCheckModal(
             modifier = Modifier
                 .widthIn(max = 380.dp)
                 .fillMaxWidth()
-                .shadow(
-                    elevation = 18.dp,
-                    shape = cardShape,
-                    ambientColor = palette.shadowPink,
-                    spotColor = palette.shadowPink
+                .graphicsLayer {
+                    alpha = entrance
+                    val scale = 0.94f + 0.06f * entrance
+                    scaleX = scale
+                    scaleY = scale
+                }
+                .then(
+                    if (palette.isOled) {
+                        Modifier
+                    } else {
+                        Modifier.shadow(
+                            elevation = 18.dp,
+                            shape = cardShape,
+                            ambientColor = palette.shadowPink,
+                            spotColor = palette.shadowPink
+                        )
+                    }
                 ),
             shape = cardShape,
             color = palette.cardSurface,

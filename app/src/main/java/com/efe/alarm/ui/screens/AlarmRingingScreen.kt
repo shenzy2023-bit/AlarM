@@ -28,6 +28,7 @@ import androidx.compose.material.icons.rounded.LockReset
 import androidx.compose.material.icons.rounded.PlayCircle
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -60,6 +61,7 @@ import com.efe.alarm.ui.missions.MissionRunnerScreen
 import com.efe.alarm.ui.theme.AlarmWallpaperTheme
 import com.efe.alarm.ui.theme.CoquetteBowGlyph
 import com.efe.alarm.ui.theme.LocalCoquettePalette
+import com.efe.alarm.ui.theme.Motion
 import com.efe.alarm.ui.theme.PrimaryPinkButton
 import com.efe.alarm.ui.theme.StitchDarkNeonTokens
 import com.efe.alarm.ui.theme.StitchLightTokens
@@ -198,9 +200,28 @@ fun AlarmRingingScreen(
 
     var showEmergencyPinDialog by remember { mutableStateOf(false) }
 
+    // Entrance only: a 400ms settle that never delays the dismiss path (taps are handled by the
+    // already-composed children, and the animation only touches the graphics layer).
+    var entered by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { entered = true }
+    val entrance by androidx.compose.animation.core.animateFloatAsState(
+        targetValue = if (entered) 1f else 0f,
+        animationSpec = androidx.compose.animation.core.tween(
+            durationMillis = Motion.Slow,
+            easing = Motion.Decelerate
+        ),
+        label = "ringingEntrance"
+    )
+
     Box(
         modifier = Modifier
             .fillMaxSize()
+            .graphicsLayer {
+                alpha = entrance
+                val scale = 1.04f - 0.04f * entrance
+                scaleX = scale
+                scaleY = scale
+            }
             .background(
                 Brush.verticalGradient(
                     listOf(wallpaperTheme.startColor, wallpaperTheme.endColor)

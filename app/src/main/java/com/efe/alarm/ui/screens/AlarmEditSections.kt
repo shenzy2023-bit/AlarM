@@ -1,5 +1,7 @@
 package com.efe.alarm.ui.screens
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -8,6 +10,8 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -44,6 +48,7 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -58,6 +63,7 @@ import com.efe.alarm.domain.missions.MissionDifficulty
 import com.efe.alarm.domain.missions.MissionType
 import com.efe.alarm.ui.theme.CoquetteCard
 import com.efe.alarm.ui.theme.CoquettePalette
+import com.efe.alarm.ui.theme.Motion
 import com.efe.alarm.ui.theme.PinkToggleSwitch
 import com.efe.alarm.ui.theme.StitchTextStyles
 import com.efe.alarm.ui.theme.TabularDigitsStyle
@@ -330,6 +336,7 @@ internal fun AlarmLabelSectionCard(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun RepeatDaysSectionCard(
     palette: CoquettePalette,
@@ -351,11 +358,12 @@ internal fun RepeatDaysSectionCard(
         )
         Spacer(modifier = Modifier.height(10.dp))
 
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        // FlowRow instead of a horizontally clipped Row: the "Tek Seferlik" preset used to be
+        // sliced by the card's rounded clip on 1080px screens and at larger font scales.
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             val presets = listOf(
                 "Hafta İçi" to weekdays,
@@ -365,25 +373,35 @@ internal fun RepeatDaysSectionCard(
             )
             presets.forEach { (title, targetSet) ->
                 val isSelected = selectedDays == targetSet
+                val containerColor by animateColorAsState(
+                    targetValue = if (isSelected) palette.primary else palette.surfaceSecondary,
+                    animationSpec = tween(Motion.Fast),
+                    label = "presetContainer_$title"
+                )
+                val contentColor by animateColorAsState(
+                    targetValue = if (isSelected) palette.textInverse else palette.primaryDeep,
+                    animationSpec = tween(Motion.Fast),
+                    label = "presetContent_$title"
+                )
                 Surface(
                     modifier = Modifier
                         .defaultMinSize(minHeight = 48.dp)
                         .clip(RoundedCornerShape(12.dp))
                         .clickable(role = Role.Button) { onSelectedDaysChange(targetSet) },
                     shape = RoundedCornerShape(12.dp),
-                    color = if (isSelected) palette.primary else palette.surfaceSecondary,
+                    color = containerColor,
                     border = BorderStroke(
                         1.dp,
                         if (isSelected) palette.primaryDeep else palette.borderSubtle
                     )
                 ) {
                     Box(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
                             text = title,
-                            color = if (isSelected) palette.textInverse else palette.primaryDeep,
+                            color = contentColor,
                             style = StitchTextStyles.Caption.copy(fontWeight = FontWeight.Bold)
                         )
                     }
