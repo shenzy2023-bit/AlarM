@@ -6,6 +6,8 @@ import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
@@ -183,4 +185,44 @@ data class StaggeredEntranceState(val alpha: Float, val translationY: Float)
 fun Modifier.staggered(state: StaggeredEntranceState): Modifier = graphicsLayer {
     alpha = state.alpha
     translationY = state.translationY
+}
+
+/**
+ * Decorative pulse that runs a few cycles and then rests.
+ *
+ * Infinite `rememberInfiniteTransition` loops force the renderer to produce a frame every vsync
+ * for as long as the screen is composed (measured: ~60 fps on Home, ~46 fps on Streak while
+ * completely idle). A short, repeating "pulse then rest" keeps the same visual life at a tiny
+ * fraction of the cost.
+ *
+ * Returns 0f..1f. Read it inside `graphicsLayer`/`alpha` so the pulse only touches the draw
+ * phase instead of recomposing its parent.
+ */
+@Composable
+fun rememberSettledPulse(
+    pulses: Int = 3,
+    cycleMillis: Int = 1200,
+    restMillis: Int = 2400,
+    enabled: Boolean = true
+): Float {
+    val motion = LocalMotionEnabled.current
+    val animatable = remember { Animatable(0f) }
+
+    LaunchedEffect(pulses, cycleMillis, restMillis, enabled, motion) {
+        if (!enabled || !motion) {
+            animatable.snapTo(0f)
+            return@LaunchedEffect
+        }
+        repeat(pulses.coerceAtLeast(1)) { index ->
+            animatable.animateTo(
+                targetValue = 1f,
+                animationSpec = tween(cycleMillis, easing = LinearEasing)
+            )
+            animatable.snapTo(0f)
+            // Do not sleep after the last pulse: the value then stays at rest until re-entry.
+            if (index < pulses - 1) delay(restMillis.toLong())
+        }
+    }
+
+    return animatable.value
 }

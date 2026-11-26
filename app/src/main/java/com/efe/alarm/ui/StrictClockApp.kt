@@ -3,16 +3,16 @@ package com.efe.alarm.ui
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -86,13 +86,13 @@ private enum class UtilityOverlay {
  */
 @Composable
 private fun HazeBackdrop(
-    hazeState: HazeState,
+    hazeState: HazeState?,
     content: @Composable () -> Unit
 ) {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .haze(state = hazeState)
+            .then(if (hazeState != null) Modifier.haze(state = hazeState) else Modifier)
     ) {
         content()
     }
@@ -265,7 +265,18 @@ fun StrictClockApp(
     }
 
     // 7. Primary 4-Tab Liquid Glass Dock Architecture (Alarmlar, Görevler, Seri, Profil)
-    val hazeState = remember { HazeState() }
+    // Blur is expensive (and, on some devices, a persistent render loop). `alarm_haze_enabled`
+    // lets us A/B it on device without a rebuild; the fallback is an opaque tinted glass.
+    val hazeEnabled = remember {
+        runCatching {
+            android.provider.Settings.Global.getInt(
+                context.contentResolver,
+                "alarm_haze_enabled",
+                1
+            ) == 1
+        }.getOrDefault(true)
+    }
+    val hazeState = remember(hazeEnabled) { if (hazeEnabled) HazeState() else null }
     val saveableStateHolder = rememberSaveableStateHolder()
 
     Box(

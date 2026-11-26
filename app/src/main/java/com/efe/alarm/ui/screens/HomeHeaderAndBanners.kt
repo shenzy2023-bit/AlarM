@@ -6,13 +6,8 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -73,6 +68,7 @@ import com.efe.alarm.ui.theme.CoquetteCard
 import com.efe.alarm.ui.theme.CoquettePalette
 import com.efe.alarm.ui.theme.LocalMotionEnabled
 import com.efe.alarm.ui.theme.Motion
+import com.efe.alarm.ui.theme.rememberSettledPulse
 import com.efe.alarm.ui.theme.PrimaryPinkButton
 import com.efe.alarm.ui.theme.StitchTextStyles
 import com.efe.alarm.ui.theme.TabularDigitsStyle
@@ -88,7 +84,7 @@ internal fun HomeTopHeader(
     showPermissionBadge: Boolean,
     grantedPermissionsCount: Int,
     isScrolled: Boolean,
-    hazeState: HazeState,
+    hazeState: HazeState?,
     onOpenPermissionGate: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -112,25 +108,15 @@ internal fun HomeTopHeader(
         label = "headerElevation"
     )
 
-    val pingTransition = rememberInfiniteTransition(label = "liveClockPing")
-    val pingScale by pingTransition.animateFloat(
-        initialValue = 1f,
-        targetValue = 2.15f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1200),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "pingScale"
+    // Three calm pings on entry, then rest: an infinite loop here kept the Home screen at
+    // ~60 fps forever (see docs/perf), which is pure battery burn on an always-visible tab.
+    val livePing = rememberSettledPulse(
+        pulses = 3,
+        cycleMillis = 1100,
+        restMillis = 2600
     )
-    val pingAlpha by pingTransition.animateFloat(
-        initialValue = 0.75f,
-        targetValue = 0f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1200),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "pingAlpha"
-    )
+    val pingScale = 1f + 1.15f * livePing
+    val pingAlpha = 0.75f * (1f - livePing)
 
     Box(
         modifier = modifier
@@ -150,14 +136,23 @@ internal fun HomeTopHeader(
                     ambientColor = palette.primary.copy(alpha = 0.28f),
                     spotColor = palette.primaryDeep.copy(alpha = 0.28f)
                 )
-                .hazeChild(
-                    state = hazeState,
-                    shape = CircleShape,
-                    style = HazeStyle(
-                        tint = palette.cardSurface.copy(alpha = glassTintAlpha),
-                        blurRadius = 24.dp,
-                        noiseFactor = 0.04f
-                    )
+                .then(
+                    if (hazeState != null) {
+                        Modifier.hazeChild(
+                            state = hazeState,
+                            shape = CircleShape,
+                            style = HazeStyle(
+                                tint = palette.cardSurface.copy(alpha = glassTintAlpha),
+                                blurRadius = 24.dp,
+                                noiseFactor = 0.04f
+                            )
+                        )
+                    } else {
+                        Modifier.background(
+                            color = palette.cardSurface.copy(alpha = glassTintAlpha),
+                            shape = CircleShape
+                        )
+                    }
                 )
                 .border(
                     width = 1.dp,
@@ -856,16 +851,13 @@ private fun LiveClockText(
  */
 @Composable
 internal fun rememberGentleFloat(enabled: Boolean = true): Dp {
-    if (!enabled || !LocalMotionEnabled.current) return 0.dp
-    val transition = rememberInfiniteTransition(label = "gentleFloat")
-    val offset by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 3800, easing = LinearEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "gentleFloatOffset"
+    // Two slow breaths on entry, then settle. Callers apply this through `graphicsLayer` so the
+    // pulse never triggers relayout.
+    val breath = rememberSettledPulse(
+        pulses = 2,
+        cycleMillis = 3200,
+        restMillis = 1200,
+        enabled = enabled
     )
-    return (offset * 3f).dp
+    return (breath * 3f).dp
 }

@@ -244,9 +244,13 @@ fun AlarmEditModal(
         wallpaperPreviewBitmap = if (wallpaperUri.isNotBlank()) {
             withContext(Dispatchers.IO) {
                 runCatching {
+                    // The editor only renders this as a small card preview; decoding at the
+                    // full screen resolution cost ~8 MB per open (ARGB_8888 1080x1920).
                     MediaUtils.decodeSampledBitmapFromUri(
                         context = context,
-                        uri = Uri.parse(wallpaperUri)
+                        uri = Uri.parse(wallpaperUri),
+                        reqWidth = 540,
+                        reqHeight = 960
                     )?.asImageBitmap()
                 }.getOrNull()
             }
