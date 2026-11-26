@@ -5,11 +5,11 @@ plugins {
 }
 
 android {
-    namespace = "com.hotaro.mascot"
+    namespace = "com.efe.alarm"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.hotaro.mascot"
+        applicationId = "com.efe.alarm"
         minSdk = 26
         targetSdk = 34
         versionCode = 7
@@ -87,6 +87,9 @@ dependencies {
     
     // DataStore Preferences
     implementation("androidx.datastore:datastore-preferences:1.0.0")
+
+    // Real-time backdrop blur for SimpMusic-style Liquid Glass dock
+    implementation("dev.chrisbanes.haze:haze:0.7.3")
 
     // Unit, Room, Coroutines & Compose UI Tests
     testImplementation("junit:junit:4.13.2")
