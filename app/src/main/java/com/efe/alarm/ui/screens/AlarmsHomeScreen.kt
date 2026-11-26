@@ -75,7 +75,7 @@ fun AlarmsHomeScreen(
     viewModel: AlarmViewModel,
     onOpenPermissionGate: () -> Unit,
     onPreviewRing: (AlarmEntity) -> Unit,
-    hazeState: HazeState = remember { HazeState() },
+    hazeState: HazeState? = null,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() }
 ) {
     val palette = LocalCoquettePalette.current
@@ -162,7 +162,7 @@ fun AlarmsHomeScreen(
             state = listState,
             modifier = Modifier
                 .fillMaxSize()
-                .haze(state = hazeState),
+                .then(if (hazeState != null) Modifier.haze(state = hazeState) else Modifier),
             contentPadding = PaddingValues(
                 start = 16.dp,
                 end = 16.dp,

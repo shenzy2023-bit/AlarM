@@ -4,11 +4,6 @@ import android.content.Context
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -66,6 +61,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.efe.alarm.ui.theme.CoquetteCard
+import com.efe.alarm.ui.theme.rememberSettledPulse
 import com.efe.alarm.ui.theme.DockMetrics
 import com.efe.alarm.ui.theme.LaceDivider
 import com.efe.alarm.ui.theme.LocalCoquettePalette
@@ -139,16 +135,13 @@ fun StreakScreen(streakCount: Int) {
     }
 
     // Subtle breathing highlight on today's heatmap cell so the current day reads as "live".
-    val heatmapBreath = rememberInfiniteTransition(label = "heatmapTodayBreath")
-    val todayBorderAlpha by heatmapBreath.animateFloat(
-        initialValue = 0.55f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1200, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "heatmapTodayBorderAlpha"
+    // Today's cell glows three times on entry, then rests (idle 46 fps -> 0).
+    val todayPulse = rememberSettledPulse(
+        pulses = 3,
+        cycleMillis = 1200,
+        restMillis = 2200
     )
+    val todayBorderAlpha = 0.55f + 0.45f * todayPulse
 
     val activeLast30Count = remember(analytics.activeDateKeys, last30Days) {
         last30Days.count { analytics.activeDateKeys.contains(it.dateKey) }

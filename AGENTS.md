@@ -98,6 +98,7 @@ app/src/main/java/com/efe/alarm/
 
 ### Reference & Design Directories
 - `alarm-prompts/`: Turkish UI/UX design specifications (`DESIGN.md`, `00`–`12`) for each screen and mission.
+- `docs/perf/`: performance budget, measurement method and the regressions fixed in review.
 - `docs/superpowers/plans/`: Architectural and merge implementation plans.
 - `app/src/test/java/com/efe/alarm/`:
   - `data/AlarmMigrationAndDaoTest.kt`
@@ -129,12 +130,23 @@ Only the 7 `MissionType` values (`MATH`, `TYPING`, `PATTERN`, `MEMORY`, `STROOP`
 - **Critical path** (ringing dismiss, PIN, permission actions) may fade in but must never delay a tap; entrance animations are capped at `Motion.Slow` and only touch the graphics layer.
 - Tab changes use `AnimatedContent` in `StrictClockApp` (direction = `DockTab.ordinal` delta). Full-screen surfaces (mission preview, alarm editor, stopwatch/timer) are **overlays above the tab host** so both open and close transitions play — do not reintroduce early `return`s for them.
 - Snackbars must use `CoquetteSnackbar` (the Material default renders a white slab on dark/AMOLED palettes).
+- **No infinite decorative loops** on always-visible screens. Use
+  `rememberSettledPulse(...)` from `Motion.kt` so the animation runs a few cycles and rests.
 
-### 4. Compose Layout & State Rules
+### 4. Performance Budget
+- Idle frame production: **≤ 2 frames / 5 s** on every tab (measured with `scripts/perf.sh`).
+- PSS: ≤ 160 MB. Modal (alarm editor) open/close must not leak (5× open/close, then idle).
+- Cold start: ≤ 1500 ms on a debug build, ≤ 500 ms on release.
+- Verify with `SERIAL=<device> ./scripts/perf.sh --check` before shipping UI work.
+- Measure with **text-based** navigation (`scripts/ui_tap.py`). Coordinate taps silently measured
+  the wrong tab during review and produced a false "render loop" (see `docs/perf/README.md`).
+- Full numbers, method and known emulator caveats: `docs/perf/README.md`.
+
+### 5. Compose Layout & State Rules
 - **Avoid nested `verticalScroll`:** `ComboMissionView` embeds individual mission views as steps. Never wrap an embedded mission view in an unbounded `verticalScroll` inside another scrollable container (causes Compose measurement crashes; see `0bd5c14`).
 - **UI Routing Priority:** `StrictClockApp.kt` enforces a strict priority stack (`AlarmRingingScreen` > `WakeUpCheckModal` > `PermissionGateScreen` > `MissionRunnerScreen` preview > `UtilityOverlay` > `CoquetteDockBar` tabs). Preserve this order so active alarms cannot be bypassed.
 
-### 5. Background Services, Security & Permissions
+### 6. Background Services, Security & Permissions
 - **Emergency PIN (`UserPreferencesRepository`):** PINs must be at least 4 characters and hashed with `PBKDF2WithHmacSHA256` (100,000 iterations, 16-byte random salt). Failed attempts are tracked via `recordPinAttemptResult` (5 failures trigger a 30-second lockout).
 - **Anti-Power-Off (`AntiPowerOffService`):** Only intercepts `com.android.systemui` power/shutdown dialogs when `AlarmService.isRinging` is `true`, throttled to 500ms. **Never** intercept events where `event.packageName == this.packageName`, or internal dialogs like `EmergencyPinDialog` will be dismissed.
 - **BroadcastReceivers (`AlarmReceiver`, `WakeUpCheckReceiver`):** Use `goAsync()` with `withTimeout` when accessing Room/DataStore, and always fall back to a high-priority notification if `startForegroundService` throws on background restrictions.

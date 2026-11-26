@@ -17,12 +17,14 @@ class AlarmReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
         val powerManager = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
+        // Short safety net only: the alarm service takes over playback (and the system keeps the
+        // process alive for the foreground service), so holding this for 10 s just burned battery.
         val wakeLock = powerManager?.newWakeLock(
             PowerManager.PARTIAL_WAKE_LOCK,
             "AlarM:AlarmReceiverWakeLock"
         )?.apply {
             setReferenceCounted(false)
-            acquire(10_000L)
+            acquire(5_000L)
         }
         val serviceIntent = buildServiceIntent(context, intent)
         try {
