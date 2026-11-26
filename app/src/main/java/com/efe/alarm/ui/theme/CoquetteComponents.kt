@@ -42,15 +42,18 @@ import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Alarm
 import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.Checklist
 import androidx.compose.material.icons.outlined.LocalFireDepartment
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.rounded.Alarm
 import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Checklist
 import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.SnackbarData
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -128,12 +131,33 @@ fun CoquetteCard(
     val borderWidth = if (isActive) 2.dp else 1.dp
     val shadowElevation = if (isActive) 10.dp else 6.dp
 
+    // OLED cannot render shadows and near-black surfaces are nearly identical to the canvas,
+    // so the card is separated by a top-lit rim border instead of elevation.
+    val borderStroke = if (palette.isOled) {
+        BorderStroke(
+            width = borderWidth,
+            brush = Brush.verticalGradient(
+                0f to Color.White.copy(alpha = 0.20f),
+                0.18f to borderColor,
+                1f to borderColor.copy(alpha = 0.60f)
+            )
+        )
+    } else {
+        BorderStroke(borderWidth, borderColor)
+    }
+
     val cardModifier = modifier
-        .shadow(
-            elevation = shadowElevation,
-            shape = shape,
-            ambientColor = palette.shadowPink,
-            spotColor = palette.shadowPink
+        .then(
+            if (palette.isOled) {
+                Modifier
+            } else {
+                Modifier.shadow(
+                    elevation = shadowElevation,
+                    shape = shape,
+                    ambientColor = palette.shadowPink,
+                    spotColor = palette.shadowPink
+                )
+            }
         )
         .clip(shape)
         .then(
@@ -150,7 +174,7 @@ fun CoquetteCard(
         modifier = cardModifier,
         shape = shape,
         color = containerColor,
-        border = BorderStroke(borderWidth, borderColor)
+        border = borderStroke
     ) {
         Column(
             modifier = Modifier.padding(contentPadding),
@@ -482,7 +506,7 @@ fun PrimaryPinkButton(
                 scaleY = pressScale
             }
             .then(
-                if (enabled) {
+                if (enabled && !palette.isOled) {
                     Modifier.shadow(
                         elevation = 8.dp,
                         shape = shape,
@@ -679,22 +703,32 @@ fun CoquetteDockBar(
                     state = hazeState,
                     shape = dockShape,
                     style = HazeStyle(
-                        tint = if (palette.isDark) {
-                            palette.cardSurface.copy(alpha = 0.42f)
-                        } else {
-                            palette.cardSurface.copy(alpha = 0.52f)
+                        tint = when {
+                            palette.isOled -> Color.Black.copy(alpha = 0.78f)
+                            palette.isDark -> palette.cardSurface.copy(alpha = 0.42f)
+                            else -> palette.cardSurface.copy(alpha = 0.52f)
                         },
-                        blurRadius = 24.dp,
-                        noiseFactor = 0.04f
+                        blurRadius = if (palette.isOled) 18.dp else 24.dp,
+                        noiseFactor = if (palette.isOled) 0.02f else 0.04f
                     )
                 )
             } else {
                 Modifier.background(
                     brush = Brush.verticalGradient(
-                        colors = listOf(
-                            palette.cardSurface.copy(alpha = if (palette.isDark) 0.72f else 0.78f),
-                            palette.surfaceSecondary.copy(alpha = if (palette.isDark) 0.60f else 0.64f)
-                        )
+                        colors = when {
+                            palette.isOled -> listOf(
+                                Color.Black.copy(alpha = 0.88f),
+                                Color(0xFF0E0609).copy(alpha = 0.82f)
+                            )
+                            palette.isDark -> listOf(
+                                palette.cardSurface.copy(alpha = 0.72f),
+                                palette.surfaceSecondary.copy(alpha = 0.60f)
+                            )
+                            else -> listOf(
+                                palette.cardSurface.copy(alpha = 0.78f),
+                                palette.surfaceSecondary.copy(alpha = 0.64f)
+                            )
+                        }
                     ),
                     shape = dockShape
                 )
@@ -704,23 +738,32 @@ fun CoquetteDockBar(
             Box(
                 modifier = Modifier
                     .matchParentSize()
-                    .shadow(
-                        elevation = 14.dp,
-                        shape = dockShape,
-                        ambientColor = palette.primary.copy(alpha = 0.28f),
-                        spotColor = palette.primaryDeep.copy(alpha = 0.28f)
+                    .then(
+                        if (palette.isOled) {
+                            Modifier
+                        } else {
+                            Modifier.shadow(
+                                elevation = 14.dp,
+                                shape = dockShape,
+                                ambientColor = palette.primary.copy(alpha = 0.28f),
+                                spotColor = palette.primaryDeep.copy(alpha = 0.28f)
+                            )
+                        }
                     )
                     .then(capsuleHazeModifier)
                     .border(
                         width = 1.dp,
                         brush = Brush.verticalGradient(
-                            colors = if (palette.isDark) {
-                                listOf(
+                            colors = when {
+                                palette.isOled -> listOf(
+                                    Color.White.copy(alpha = 0.14f),
+                                    Color.White.copy(alpha = 0.03f)
+                                )
+                                palette.isDark -> listOf(
                                     Color.White.copy(alpha = 0.28f),
                                     Color.White.copy(alpha = 0.06f)
                                 )
-                            } else {
-                                listOf(
+                                else -> listOf(
                                     Color.White.copy(alpha = 0.92f),
                                     palette.borderSubtle.copy(alpha = 0.45f)
                                 )
@@ -745,22 +788,31 @@ fun CoquetteDockBar(
                     }
                     .width(tabWidth)
                     .height(blobHeight)
-                    .shadow(
-                        elevation = 6.dp,
-                        shape = dockShape,
-                        ambientColor = palette.primary.copy(alpha = 0.35f),
-                        spotColor = palette.primaryDeep.copy(alpha = 0.35f)
+                    .then(
+                        if (palette.isOled) {
+                            Modifier
+                        } else {
+                            Modifier.shadow(
+                                elevation = 6.dp,
+                                shape = dockShape,
+                                ambientColor = palette.primary.copy(alpha = 0.35f),
+                                spotColor = palette.primaryDeep.copy(alpha = 0.35f)
+                            )
+                        }
                     )
                     .clip(dockShape)
                     .background(
                         brush = Brush.verticalGradient(
-                            colors = if (palette.isDark) {
-                                listOf(
+                            colors = when {
+                                palette.isOled -> listOf(
+                                    palette.primary.copy(alpha = 0.30f),
+                                    palette.primaryDeep.copy(alpha = 0.20f)
+                                )
+                                palette.isDark -> listOf(
                                     palette.primary.copy(alpha = 0.42f),
                                     palette.primaryDeep.copy(alpha = 0.28f)
                                 )
-                            } else {
-                                listOf(
+                                else -> listOf(
                                     Color.White.copy(alpha = 0.74f),
                                     palette.primary.copy(alpha = 0.24f)
                                 )
@@ -772,7 +824,13 @@ fun CoquetteDockBar(
                         width = 1.dp,
                         brush = Brush.verticalGradient(
                             colors = listOf(
-                                Color.White.copy(alpha = if (palette.isDark) 0.44f else 0.96f),
+                                Color.White.copy(
+                                    alpha = when {
+                                        palette.isOled -> 0.20f
+                                        palette.isDark -> 0.44f
+                                        else -> 0.96f
+                                    }
+                                ),
                                 palette.primary.copy(alpha = 0.28f)
                             )
                         ),
@@ -800,6 +858,18 @@ fun CoquetteDockBar(
                     val labelColor by animateColorAsState(
                         targetValue = if (isSelected) activeContentColor else inactiveContentColor,
                         label = "dockLabelColor_${tab.name}"
+                    )
+                    // Icons lift and grow into the blob while the label stays anchored, so the
+                    // selected tab reads as "picked up" instead of merely tinted.
+                    val iconScale by animateFloatAsState(
+                        targetValue = if (isSelected) 1.12f else 1f,
+                        animationSpec = Motion.press(),
+                        label = "dockIconScale_${tab.name}"
+                    )
+                    val iconLift by animateDpAsState(
+                        targetValue = if (isSelected) (-1.5).dp else 0.dp,
+                        animationSpec = Motion.settle(),
+                        label = "dockIconLift_${tab.name}"
                     )
 
                     Box(
@@ -829,7 +899,13 @@ fun CoquetteDockBar(
                                 imageVector = icon,
                                 contentDescription = tab.label,
                                 tint = iconTint,
-                                modifier = Modifier.size(21.dp)
+                                modifier = Modifier
+                                    .size(21.dp)
+                                    .graphicsLayer {
+                                        scaleX = iconScale
+                                        scaleY = iconScale
+                                        translationY = iconLift.toPx()
+                                    }
                             )
                             Spacer(modifier = Modifier.height(2.dp))
                             Text(
@@ -965,7 +1041,83 @@ private class DampedDragAnimation(
 
 private fun dockTabIcon(tab: DockTab, selected: Boolean): ImageVector = when (tab) {
     DockTab.ALARMS -> if (selected) Icons.Rounded.Alarm else Icons.Outlined.Alarm
-    DockTab.MISSIONS -> if (selected) Icons.Rounded.AutoAwesome else Icons.Outlined.AutoAwesome
+    DockTab.MISSIONS -> if (selected) Icons.Rounded.Checklist else Icons.Outlined.Checklist
     DockTab.STREAK -> if (selected) Icons.Rounded.LocalFireDepartment else Icons.Outlined.LocalFireDepartment
     DockTab.PROFILE -> if (selected) Icons.Rounded.Person else Icons.Outlined.Person
+}
+
+/**
+ * Coquette-styled snackbar.
+ *
+ * Material's default snackbar uses `inverseSurface`, which lands as a bright white slab on the
+ * dark and AMOLED palettes. This version stays inside the theme (tinted card + hairline border +
+ * rim light on OLED) while keeping the standard action button semantics.
+ */
+@Composable
+fun CoquetteSnackbar(
+    data: SnackbarData,
+    modifier: Modifier = Modifier,
+    palette: CoquettePalette = LocalCoquettePalette.current
+) {
+    val shape = RoundedCornerShape(18.dp)
+    val actionLabel = data.visuals.actionLabel
+
+    Surface(
+        modifier = modifier
+            .fillMaxWidth()
+            .then(
+                if (palette.isOled) {
+                    Modifier
+                } else {
+                    Modifier.shadow(
+                        elevation = 10.dp,
+                        shape = shape,
+                        ambientColor = palette.shadowPink,
+                        spotColor = palette.shadowPink
+                    )
+                }
+            ),
+        shape = shape,
+        color = palette.surfaceTint,
+        border = BorderStroke(
+            width = 1.dp,
+            brush = if (palette.isOled) {
+                Brush.verticalGradient(
+                    0f to Color.White.copy(alpha = 0.18f),
+                    0.2f to palette.borderSubtle,
+                    1f to palette.borderSubtle.copy(alpha = 0.6f)
+                )
+            } else {
+                Brush.verticalGradient(
+                    listOf(palette.borderSubtle, palette.borderSubtle)
+                )
+            }
+        )
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Text(
+                text = data.visuals.message,
+                color = palette.textPrimary,
+                style = StitchTextStyles.Caption.copy(fontWeight = FontWeight.Medium),
+                modifier = Modifier.weight(1f)
+            )
+            if (!actionLabel.isNullOrBlank()) {
+                Text(
+                    text = actionLabel,
+                    color = palette.primaryDeep,
+                    style = StitchTextStyles.Caption.copy(fontWeight = FontWeight.ExtraBold),
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(10.dp))
+                        .clickable(role = Role.Button) { data.performAction() }
+                        .padding(horizontal = 10.dp, vertical = 6.dp)
+                )
+            }
+        }
+    }
 }

@@ -16,6 +16,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
@@ -93,38 +94,60 @@ private fun coquetteTargetPalette(darkTheme: Boolean, isAmoled: Boolean): Coquet
 }
 
 /**
- * Smoothly animates the surfaces that dominate the screen (background, cards and secondary
- * surfaces) so switching between Light Pink, Dark Neon and AMOLED fades instead of snapping.
+ * Animates every colour token of the palette so switches between Light Pink, Dark Neon and
+ * AMOLED cross-fade as one coherent move instead of flashing text and borders.
  *
- * The animation is skipped in `@Preview`/edit mode and can be disabled by callers that need a
- * frozen palette (for example tests asserting exact color values).
+ * Only colours animate; [CoquettePalette.isDark] / [CoquettePalette.isOled] snap so layout
+ * decisions (shadows, glass tint, rim light) flip instantly at the start of the transition.
  */
 @Composable
-private fun CoquettePalette.withAnimatedSurfaces(enabled: Boolean): CoquettePalette {
-    val animationSpec: AnimationSpec<Color> = if (enabled) {
-        tween(durationMillis = 200)
+private fun CoquettePalette.animated(enabled: Boolean): CoquettePalette {
+    val spec: AnimationSpec<Color> = if (enabled) {
+        tween(durationMillis = Motion.Emphasized, easing = Motion.Standard)
     } else {
         snap()
     }
-    val animatedBackground by animateColorAsState(
-        targetValue = background,
-        animationSpec = animationSpec,
-        label = "coquetteBackground"
-    )
-    val animatedCardSurface by animateColorAsState(
-        targetValue = cardSurface,
-        animationSpec = animationSpec,
-        label = "coquetteCardSurface"
-    )
-    val animatedSurfaceSecondary by animateColorAsState(
-        targetValue = surfaceSecondary,
-        animationSpec = animationSpec,
-        label = "coquetteSurfaceSecondary"
-    )
+
+    val background by animateColorAsState(background, spec, label = "bg")
+    val cardSurface by animateColorAsState(cardSurface, spec, label = "card")
+    val surfaceSecondary by animateColorAsState(surfaceSecondary, spec, label = "surface2")
+    val surfaceTint by animateColorAsState(surfaceTint, spec, label = "surfaceTint")
+    val borderSubtle by animateColorAsState(borderSubtle, spec, label = "border")
+    val borderActive by animateColorAsState(borderActive, spec, label = "borderActive")
+    val shadowPink by animateColorAsState(shadowPink, spec, label = "shadow")
+    val textPrimary by animateColorAsState(textPrimary, spec, label = "textPrimary")
+    val textSecondary by animateColorAsState(textSecondary, spec, label = "textSecondary")
+    val textMuted by animateColorAsState(textMuted, spec, label = "textMuted")
+    val textInverse by animateColorAsState(textInverse, spec, label = "textInverse")
+    val primary by animateColorAsState(primary, spec, label = "primary")
+    val primaryDeep by animateColorAsState(primaryDeep, spec, label = "primaryDeep")
+    val primarySoft by animateColorAsState(primarySoft, spec, label = "primarySoft")
+    val accentCoral by animateColorAsState(accentCoral, spec, label = "accent")
+    val success by animateColorAsState(success, spec, label = "success")
+    val danger by animateColorAsState(danger, spec, label = "danger")
+    val warning by animateColorAsState(warning, spec, label = "warning")
+    val overlay by animateColorAsState(overlay, spec, label = "overlay")
+
     return copy(
-        background = animatedBackground,
-        cardSurface = animatedCardSurface,
-        surfaceSecondary = animatedSurfaceSecondary
+        background = background,
+        cardSurface = cardSurface,
+        surfaceSecondary = surfaceSecondary,
+        surfaceTint = surfaceTint,
+        borderSubtle = borderSubtle,
+        borderActive = borderActive,
+        shadowPink = shadowPink,
+        textPrimary = textPrimary,
+        textSecondary = textSecondary,
+        textMuted = textMuted,
+        textInverse = textInverse,
+        primary = primary,
+        primaryDeep = primaryDeep,
+        primarySoft = primarySoft,
+        accentCoral = accentCoral,
+        success = success,
+        danger = danger,
+        warning = warning,
+        overlay = overlay
     )
 }
 
@@ -137,9 +160,10 @@ fun CoquetteTheme(
 ) {
     val view = LocalView.current
     val targetPalette = coquetteTargetPalette(darkTheme, isAmoled)
-    val palette = targetPalette.withAnimatedSurfaces(
+    val palette = targetPalette.animated(
         enabled = animateSurfaces && !view.isInEditMode
     )
+    val motionEnabled = remember { areSystemAnimationsEnabled() }
 
     val colorScheme = palette.toMaterialColorScheme()
 
@@ -162,7 +186,10 @@ fun CoquetteTheme(
         }
     }
 
-    CompositionLocalProvider(LocalCoquettePalette provides palette) {
+    CompositionLocalProvider(
+        LocalCoquettePalette provides palette,
+        LocalMotionEnabled provides motionEnabled
+    ) {
         MaterialTheme(
             colorScheme = colorScheme,
             typography = Typography,

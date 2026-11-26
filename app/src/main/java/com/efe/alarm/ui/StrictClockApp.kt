@@ -1,7 +1,21 @@
 package com.efe.alarm.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -29,6 +43,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -36,6 +51,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.efe.alarm.LaunchAlarmIntentState
+import com.efe.alarm.data.AlarmEntity
 import com.efe.alarm.domain.missions.MissionDifficulty
 import com.efe.alarm.domain.missions.MissionType
 import com.efe.alarm.service.AlarmService
@@ -49,9 +65,12 @@ import com.efe.alarm.ui.screens.ProfileSettingsScreen
 import com.efe.alarm.ui.screens.StreakScreen
 import com.efe.alarm.ui.screens.WakeUpCheckModal
 import com.efe.alarm.ui.theme.CoquetteDockBar
+import com.efe.alarm.ui.theme.CoquetteSnackbar
 import com.efe.alarm.ui.theme.DockMetrics
 import com.efe.alarm.ui.theme.DockTab
 import com.efe.alarm.ui.theme.LocalCoquettePalette
+import com.efe.alarm.ui.theme.LocalMotionEnabled
+import com.efe.alarm.ui.theme.Motion
 import com.efe.alarm.ui.theme.StitchTextStyles
 import kotlinx.coroutines.launch
 
@@ -212,123 +231,99 @@ fun StrictClockApp(
         return
     }
 
-    // 4. Quick / Hub Mission Preview Runner (isTestMode = true)
-    missionPreview?.let { preview ->
-        MissionRunnerScreen(
-            missionType = preview.missionType,
-            difficulty = preview.difficulty,
-            rounds = preview.rounds,
-            subMode = preview.subMode,
-            customPhrase = preview.customPhrase,
-            mathOperations = preview.mathOperations,
-            isTestMode = true,
-            lockedVolumePercent = 85,
-            onCompleted = {
-                viewModel.closeMissionPreview()
-                scope.launch {
-                    snackbarHostState.showSnackbar("${preview.missionType.shortTitleTr} testi başarıyla tamamlandı!")
-                }
-            },
-            onExitTest = {
-                viewModel.closeMissionPreview()
-            }
-        )
-        return
-    }
+    // 4-6. Mission preview, alarm editor and the stopwatch/timer drawer are full-screen
+    //      surfaces rendered as animated overlays above the tab host, so both the opening and
+    //      the closing transition play (a bare `if (...) return` could only animate in).
+    var lastPreview by remember { mutableStateOf<MissionPreviewRequest?>(null) }
+    missionPreview?.let { lastPreview = it }
 
-    // 5. Alarm Create / Edit Modal
-    if (isEditModalOpen && editingAlarm != null) {
-        AlarmEditModal(
-            initialAlarm = editingAlarm!!,
-            onDismiss = { viewModel.closeEditModal() },
-            onSave = { saved ->
-                viewModel.saveAlarm(saved)
-                scope.launch {
-                    snackbarHostState.showSnackbar(
-                        if (saved.isActive) {
-                            "Alarm kaydedildi ve kuruldu."
-                        } else {
-                            "Alarm kaydedildi (kapalı)."
-                        }
-                    )
-                }
-            }
-        )
-        return
-    }
+    var lastEditingAlarm by remember { mutableStateOf<AlarmEntity?>(null) }
+    editingAlarm?.let { lastEditingAlarm = it }
 
-    // 6. Auxiliary Stopwatch / Timer Fullscreen Drawer
-    if (activeUtility != UtilityOverlay.NONE) {
-        BackHandler { activeUtility = UtilityOverlay.NONE }
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(palette.background)
-                .statusBarsPadding()
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                IconButton(
-                    onClick = { activeUtility = UtilityOverlay.NONE },
-                    modifier = Modifier.size(48.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                        contentDescription = "Geri",
-                        tint = palette.textPrimary
-                    )
-                }
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = if (activeUtility == UtilityOverlay.STOPWATCH) "Kronometre" else "Zamanlayıcı",
-                    style = StitchTextStyles.H2,
-                    fontWeight = FontWeight.Bold,
-                    color = palette.textPrimary
-                )
-            }
-            Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                when (activeUtility) {
-                    UtilityOverlay.STOPWATCH -> StopwatchTabContent()
-                    UtilityOverlay.TIMER -> TimerScreen()
-                    UtilityOverlay.NONE -> Unit
-                }
-            }
-        }
-        return
+    var lastUtility by remember { mutableStateOf(UtilityOverlay.NONE) }
+    if (activeUtility != UtilityOverlay.NONE) lastUtility = activeUtility
+
+    val showPreview = missionPreview != null
+    val showEditor = isEditModalOpen && editingAlarm != null
+    val showUtility = activeUtility != UtilityOverlay.NONE
+    val anyOverlayShown = showPreview || showEditor || showUtility
+
+    val motionEnabled = LocalMotionEnabled.current
+    val sheetEnter = if (motionEnabled) {
+        fadeIn(tween(Motion.Emphasized, easing = Motion.Decelerate)) +
+            slideInVertically(tween(Motion.Emphasized, easing = Motion.Decelerate)) { it / 10 } +
+            scaleIn(tween(Motion.Emphasized, easing = Motion.Decelerate), initialScale = 0.97f)
+    } else {
+        fadeIn(tween(0))
+    }
+    val sheetExit = if (motionEnabled) {
+        fadeOut(tween(Motion.Base, easing = Motion.Accelerate)) +
+            slideOutVertically(tween(Motion.Base, easing = Motion.Accelerate)) { it / 14 } +
+            scaleOut(tween(Motion.Base, easing = Motion.Accelerate), targetScale = 0.98f)
+    } else {
+        fadeOut(tween(0))
     }
 
     // 7. Primary 4-Tab Liquid Glass Dock Architecture (Alarmlar, Görevler, Seri, Profil)
     val hazeState = remember { HazeState() }
+    val saveableStateHolder = rememberSaveableStateHolder()
+
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(palette.background)
     ) {
-        when (selectedTab) {
-            DockTab.ALARMS -> AlarmsHomeScreen(
-                viewModel = viewModel,
-                hazeState = hazeState,
-                snackbarHostState = snackbarHostState,
-                onOpenPermissionGate = { viewModel.setPermissionGateVisible(true) },
-                onPreviewRing = { alarm -> viewModel.ringAlarmNowForPreview(context, alarm) }
-            )
-            DockTab.MISSIONS -> HazeBackdrop(hazeState) {
-                MissionsHubScreen(viewModel = viewModel)
-            }
-            DockTab.STREAK -> HazeBackdrop(hazeState) {
-                StreakScreen(streakCount = streakCount)
-            }
-            DockTab.PROFILE -> HazeBackdrop(hazeState) {
-                ProfileSettingsScreen(
-                    viewModel = viewModel,
-                    onOpenPermissionGate = { viewModel.setPermissionGateVisible(true) },
-                    onOpenStopwatch = { activeUtility = UtilityOverlay.STOPWATCH },
-                    onOpenTimer = { activeUtility = UtilityOverlay.TIMER }
-                )
+        AnimatedContent(
+            targetState = selectedTab,
+            transitionSpec = {
+                if (!motionEnabled) {
+                    fadeIn(tween(0)) togetherWith fadeOut(tween(0))
+                } else {
+                    val direction = if (targetState.ordinal > initialState.ordinal) 1 else -1
+                    (
+                        fadeIn(tween(Motion.Emphasized, easing = Motion.Decelerate)) +
+                            slideInHorizontally(
+                                tween(Motion.Emphasized, easing = Motion.Decelerate)
+                            ) { full -> full / 16 * direction } +
+                            scaleIn(
+                                tween(Motion.Emphasized, easing = Motion.Decelerate),
+                                initialScale = 0.985f
+                            )
+                        ).togetherWith(
+                        fadeOut(tween(Motion.Fast, easing = Motion.Accelerate)) +
+                            slideOutHorizontally(
+                                tween(Motion.Fast, easing = Motion.Accelerate)
+                            ) { full -> -full / 32 * direction }
+                    )
+                }
+            },
+            label = "dockTabTransition",
+            modifier = Modifier.fillMaxSize()
+        ) { tab ->
+            saveableStateHolder.SaveableStateProvider(tab.name) {
+                when (tab) {
+                    DockTab.ALARMS -> AlarmsHomeScreen(
+                        viewModel = viewModel,
+                        hazeState = hazeState,
+                        snackbarHostState = snackbarHostState,
+                        onOpenPermissionGate = { viewModel.setPermissionGateVisible(true) },
+                        onPreviewRing = { alarm -> viewModel.ringAlarmNowForPreview(context, alarm) }
+                    )
+                    DockTab.MISSIONS -> HazeBackdrop(hazeState) {
+                        MissionsHubScreen(viewModel = viewModel)
+                    }
+                    DockTab.STREAK -> HazeBackdrop(hazeState) {
+                        StreakScreen(streakCount = streakCount)
+                    }
+                    DockTab.PROFILE -> HazeBackdrop(hazeState) {
+                        ProfileSettingsScreen(
+                            viewModel = viewModel,
+                            onOpenPermissionGate = { viewModel.setPermissionGateVisible(true) },
+                            onOpenStopwatch = { activeUtility = UtilityOverlay.STOPWATCH },
+                            onOpenTimer = { activeUtility = UtilityOverlay.TIMER }
+                        )
+                    }
+                }
             }
         }
 
@@ -337,8 +332,11 @@ fun StrictClockApp(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .navigationBarsPadding()
-                .padding(bottom = DockMetrics.DockHeight)
-        )
+                .padding(horizontal = 16.dp)
+                .padding(bottom = DockMetrics.DockHeight + 8.dp)
+        ) { data ->
+            CoquetteSnackbar(data = data)
+        }
 
         CoquetteDockBar(
             selectedTab = selectedTab,
@@ -346,5 +344,140 @@ fun StrictClockApp(
             hazeState = hazeState,
             modifier = Modifier.align(Alignment.BottomCenter)
         )
+
+        // Dim the tab host behind the sheet and swallow taps that would otherwise fall through.
+        AnimatedVisibility(
+            visible = anyOverlayShown,
+            enter = fadeIn(tween(Motion.Fast)),
+            exit = fadeOut(tween(Motion.Base)),
+            modifier = Modifier.matchParentSize()
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(palette.overlay.copy(alpha = 0.58f))
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null
+                    ) { }
+            )
+        }
+
+        AnimatedVisibility(
+            visible = showPreview,
+            enter = sheetEnter,
+            exit = sheetExit
+        ) {
+            lastPreview?.let { preview ->
+                MissionRunnerScreen(
+                    missionType = preview.missionType,
+                    difficulty = preview.difficulty,
+                    rounds = preview.rounds,
+                    subMode = preview.subMode,
+                    customPhrase = preview.customPhrase,
+                    mathOperations = preview.mathOperations,
+                    isTestMode = true,
+                    lockedVolumePercent = 85,
+                    onCompleted = {
+                        viewModel.closeMissionPreview()
+                        scope.launch {
+                            snackbarHostState.showSnackbar("${preview.missionType.shortTitleTr} testi başarıyla tamamlandı!")
+                        }
+                    },
+                    onExitTest = {
+                        viewModel.closeMissionPreview()
+                    }
+                )
+            }
+        }
+
+        AnimatedVisibility(
+            visible = showEditor,
+            enter = sheetEnter,
+            exit = sheetExit
+        ) {
+            lastEditingAlarm?.let { initial ->
+                AlarmEditModal(
+                    initialAlarm = initial,
+                    onDismiss = { viewModel.closeEditModal() },
+                    onSave = { saved ->
+                        viewModel.saveAlarm(saved)
+                        scope.launch {
+                            snackbarHostState.showSnackbar(
+                                if (saved.isActive) {
+                                    "Alarm kaydedildi ve kuruldu."
+                                } else {
+                                    "Alarm kaydedildi (kapalı)."
+                                }
+                            )
+                        }
+                    }
+                )
+            }
+        }
+
+        AnimatedVisibility(
+            visible = showUtility,
+            enter = sheetEnter,
+            exit = sheetExit
+        ) {
+            UtilityOverlayScreen(
+                overlay = lastUtility,
+                onClose = { activeUtility = UtilityOverlay.NONE }
+            )
+        }
+    }
+}
+
+/**
+ * Stopwatch / timer drawer presented above the tab host.
+ */
+@Composable
+private fun UtilityOverlayScreen(
+    overlay: UtilityOverlay,
+    onClose: () -> Unit
+) {
+    val palette = LocalCoquettePalette.current
+    if (overlay == UtilityOverlay.NONE) return
+
+    BackHandler { onClose() }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(palette.background)
+            .statusBarsPadding()
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconButton(
+                onClick = onClose,
+                modifier = Modifier.size(48.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                    contentDescription = "Geri",
+                    tint = palette.textPrimary
+                )
+            }
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = if (overlay == UtilityOverlay.STOPWATCH) "Kronometre" else "Zamanlayıcı",
+                style = StitchTextStyles.H2,
+                fontWeight = FontWeight.Bold,
+                color = palette.textPrimary
+            )
+        }
+        Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+            when (overlay) {
+                UtilityOverlay.STOPWATCH -> StopwatchTabContent()
+                UtilityOverlay.TIMER -> TimerScreen()
+                UtilityOverlay.NONE -> Unit
+            }
+        }
     }
 }

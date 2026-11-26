@@ -3,6 +3,7 @@ package com.efe.alarm.ui.screens
 import android.content.Context
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -80,7 +81,9 @@ private data class HeatmapDay(
     val dateKey: String,
     val dayLabel: String,
     val isToday: Boolean,
-    val spokenDate: String
+    val spokenDate: String,
+    /** 0 = Monday ... 6 = Sunday, used to align the heatmap under weekday headers. */
+    val weekdayIndex: Int = 0
 )
 
 private data class StreakAnalytics(
@@ -127,7 +130,8 @@ fun StreakScreen(streakCount: Int) {
                 dateKey = dateFormat.format(cal.time),
                 dayLabel = dayNumberFormat.format(cal.time),
                 isToday = index == 29,
-                spokenDate = spokenDateFormat.format(cal.time)
+                spokenDate = spokenDateFormat.format(cal.time),
+                weekdayIndex = (cal.get(Calendar.DAY_OF_WEEK) + 5) % 7
             )
             cal.add(Calendar.DAY_OF_YEAR, 1)
             day
@@ -289,52 +293,105 @@ fun StreakScreen(streakCount: Int) {
             LaceDivider()
             Spacer(modifier = Modifier.height(12.dp))
 
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                last30Days.chunked(6).forEach { weekSlice ->
+            // Weekday header row so the 30 cells read as a calendar instead of a number soup.
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                listOf("Pzt", "Sal", "Çar", "Per", "Cum", "Cts", "Paz").forEach { label ->
+                    Text(
+                        text = label,
+                        color = palette.textMuted,
+                        style = StitchTextStyles.Caption.copy(
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold
+                        ),
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(6.dp))
+
+            val leadingBlanks = last30Days.firstOrNull()?.weekdayIndex ?: 0
+            val calendarCells: List<HeatmapDay?> =
+                List(leadingBlanks) { null } + last30Days
+
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                calendarCells.chunked(7).forEach { weekSlice ->
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         weekSlice.forEach { day ->
-                            val completed = analytics.activeDateKeys.contains(day.dateKey)
-                            val cellColor = when {
-                                completed -> palette.primary
-                                else -> palette.surfaceSecondary
-                            }
-                            val borderColor = when {
-                                day.isToday -> palette.borderActive.copy(alpha = todayBorderAlpha)
-                                completed -> palette.primaryDeep
-                                else -> palette.borderSubtle
-                            }
-                            val textColor = if (completed) palette.textInverse else palette.textMuted
-                            val cellDescription =
-                                "${day.spokenDate}: ${if (completed) "uyandın" else "kayıt yok"}"
+                            if (day == null) {
+                                Spacer(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .aspectRatio(1f)
+                                )
+                            } else {
+                                val completed = analytics.activeDateKeys.contains(day.dateKey)
+                                val cellColor by animateColorAsState(
+                                    targetValue = if (completed) {
+                                        palette.primary
+                                    } else {
+                                        palette.surfaceSecondary
+                                    },
+                                    animationSpec = tween(durationMillis = 320),
+                                    label = "heatmapCell_${day.dateKey}"
+                                )
+                                val borderColor = when {
+                                    day.isToday -> palette.borderActive.copy(alpha = todayBorderAlpha)
+                                    completed -> palette.primaryDeep
+                                    else -> palette.borderSubtle
+                                }
+                                val textColor by animateColorAsState(
+                                    targetValue = if (completed) {
+                                        palette.textInverse
+                                    } else {
+                                        palette.textMuted
+                                    },
+                                    animationSpec = tween(durationMillis = 320),
+                                    label = "heatmapText_${day.dateKey}"
+                                )
+                                val cellDescription =
+                                    "${day.spokenDate}: ${if (completed) "uyandın" else "kayıt yok"}"
 
-                            Box(
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .aspectRatio(1f)
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(cellColor)
+                                        .border(
+                                            width = if (day.isToday) 2.dp else 1.dp,
+                                            color = borderColor,
+                                            shape = RoundedCornerShape(10.dp)
+                                        )
+                                        .semantics { contentDescription = cellDescription },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = day.dayLabel,
+                                        color = textColor,
+                                        style = StitchTextStyles.Caption.copy(
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            fontFeatureSettings = "tnum"
+                                        ),
+                                        maxLines = 1
+                                    )
+                                }
+                            }
+                        }
+                        repeat((7 - weekSlice.size).coerceAtLeast(0)) {
+                            Spacer(
                                 modifier = Modifier
                                     .weight(1f)
                                     .aspectRatio(1f)
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(cellColor)
-                                    .border(
-                                        width = if (day.isToday) 2.dp else 1.dp,
-                                        color = borderColor,
-                                        shape = RoundedCornerShape(10.dp)
-                                    )
-                                    .semantics { contentDescription = cellDescription },
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = day.dayLabel,
-                                    color = textColor,
-                                    style = StitchTextStyles.Caption.copy(
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        fontFeatureSettings = "tnum"
-                                    ),
-                                    maxLines = 1
-                                )
-                            }
+                            )
                         }
                     }
                 }

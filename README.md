@@ -1,28 +1,20 @@
-<p align="center">
-<img width="300" height="300" alt="mascot_icon" src="https://github.com/user-attachments/assets/acbc7ecb-5e85-4049-90d9-26f59540287e" />
+# AlarM
 
+sup! welcome to AlarM (formerly Mascot) — it's basically this evil open-source alarm app I made that literally *forces* you out of bed. if you're the type who snoozes 50 times and ends up late to everything, you kinda need this.
 
-</p>
-
-# Mascot
-
-sup! welcome to Mascot (formerly mastco/matco) — it's basically this evil open-source alarm app I made that literally *forces* you out of bed. if you're the type to snooze 50 times and end up late to everything, you kinda need this. 
-
-Mascot makes you do annoying stuff like solving math problems, scanning random QR codes, or even walking to your bathroom to take a picture of your sink just to turn off the alarm. the AI object detection is all on-device so it's super fast and doesn't steal your data.
+AlarM is a mission-locked morning alarm: it won't shut up until you finish a real cognitive or reflex task. everything runs on-device, and all of it wears the **Sweet Pink & Ribbon Coquette** design system.
 
 ### Key Features (Why this app is truly evil)
-- **Invincible Mode:** it uses Device Administrator privileges so you literally can't uninstall the app while the alarm is blasting. nice try though.
-- **Anti Power-Off:** leverages Accessibility Services to block you from turning off or restarting your phone when the alarm goes off. you are trapped.
-- **4 Wake-up Challenges:**
-  - **Math:** solve basic to hardcore math equations.
-  - **Puzzles:** a lot of fun puzzles which actually forces your brain to get out of that unconcious state
-  - **QR Code:** print a QR code, stick it in your bathroom, and go scan it to shut the alarm up.
-  - **Flashbang:** literally blinds you with a bright flashing screen (you can double-tap to dismiss if you're weak).
-  - **AI Object Detection:** forces you to get out of bed and take a picture of a random object (like a chair, toothbrush, grass, or even your cat).
-- **Predictive Back Gestures & Minimalist UI:** built with Jetpack Compose Material 3, squishy cards, custom mascot icons, and a super clean dark mode.
-- **Strict Mode:** locks down your alarm settings so you can't cheat and change the time 5 minutes before it rings.
-
-> oh, and if you hate oversleeping and actually find this app useful, dropping a ⭐ star on the repo would be sick.
+- **7 Morning Missions:** Math (classic / missing operand / comparison), Typing, Tap-the-pattern, Memory matrix, Stroop colour conflict, Shake & reflex, and a 5-step Combo chain that resets after 20 seconds of inactivity.
+- **Snooze is a privilege:** pick 0–2 snoozes per alarm; once they're gone, only the mission turns the alarm off.
+- **3-Minute Wake-Up Check:** after dismissing, the app checks you're actually awake — miss it and the siren comes back.
+- **Invincible Mode:** Device Admin protection makes the app a pain to uninstall while the alarm is blasting.
+- **Anti Power-Off:** the Accessibility guard blocks the system power menu while the alarm is ringing.
+- **Volume Lock + Progressive Volume:** you can't sneak the volume down; the alarm gets louder instead.
+- **Emergency PIN:** a PBKDF2-hashed escape hatch for real emergencies, with a 30-second lockout after 5 wrong tries.
+- **Three themes:** Light Pink, Dark Neon Pink and a true-black **AMOLED** mode with OLED-specific surfaces (no washed-out grey cards, no invisible shadows).
+- **Liquid glass, properly:** a Haze-backed frosted dock with a drag-to-switch blob, per-tab scroll memory and a full motion system (tab transitions, sheet choreography, rolling clock, accordion missions, animated gate progress).
+- **Time tools:** stopwatch and timer live in the same app, behind the same design language.
 
 <div align="center">
   
@@ -63,10 +55,11 @@ Mascot makes you do annoying stuff like solving math problems, scanning random Q
 ### What's under the hood?
 
 I built this thing using some pretty cool stuff:
-- **Kotlin & Jetpack Compose:** all the UI is modern and smooth (the cards even get squishy when you press them).
-- **Google ML Kit:** handles all the on-device AI for object detection (like recognizing your toothbrush) and QR scanning offline!
-- **Room Database:** saves your alarms locally.
-- **Coroutines & Services:** keeps the alarm and timers running perfectly in the background so you can't escape it.
+- **Kotlin & Jetpack Compose:** the whole UI, with a shared motion language (`ui/theme/Motion.kt`) so every screen moves at the same rhythm.
+- **Haze:** real backdrop blur behind the liquid-glass dock and the floating clock header.
+- **Room + DataStore:** alarms live in Room (schema v6, explicit migrations); theme, PIN hash and preferences live in DataStore.
+- **Coroutines & Foreground Services:** keeps the alarm, wake-up check, timer and stopwatch alive in the background so you can't escape it.
+- **AlarmManager exact scheduling** with notification fallbacks for background-start restrictions.
 
 ### How to build it locally
 
@@ -95,11 +88,11 @@ wanna add a new feature or fix a bug? bet. i'm totally down for pull requests.
 
 just make sure your code isn't super messy and you're good to go.
 ## Localization:
-[Help translate the Mascot App on Crowdin](https://crowdin.com/project/mascot-app)
+[Help translate the AlarM App on Crowdin](https://crowdin.com/project/mascot-app)
 
 ### License
 
-Mascot is licensed under the [MIT License](LICENSE). do whatever you want with the code, just don't blame me if you still sleep through your math problems.
+AlarM is licensed under the [MIT License](LICENSE). do whatever you want with the code, just don't blame me if you still sleep through your math problems.
 ## Donate
 You can support Miko development through [kofi](buymeacoffee.com/oi.hotaro)
 
