@@ -1,0 +1,138 @@
+# AGENTS.md
+
+This file provides guidance to AI coding agents and contributors working in `/home/efe/project/alarm2`.
+
+## Project Overview
+
+**AlarM** (package `com.efe.alarm`) is an Android alarm clock application built with Kotlin, Jetpack Compose, and Material 3. It enforces wake-up accountability through 7 cognitive/reflex dismissal missions, volume lock, progressive volume, optional 3-minute wake-up re-verification, Device Admin uninstall protection, and an Accessibility-based anti-power-off guard.
+
+The codebase evolved from `Hotaro26/Mascot` and was recently unified with the Google Stitch **"Sweet Pink & Ribbon Coquette"** UI (`feat/stitch-coquette-merge`).
+
+> **Note on `README.md`:** `README.md` still references legacy Mascot features (ML Kit AI object detection, QR code scanning, Flashbang). Those features have been removed and replaced by the 7 missions in `MissionType`. Always treat the code in `app/src/` and specs in `alarm-prompts/` as the source of truth.
+
+---
+
+## Tech Stack & Build Configuration
+
+- **Language / UI:** Kotlin `1.9.24`, Jetpack Compose (BOM `2024.02.00`), Material 3, Compose Compiler `1.5.14`
+- **Build System:** Gradle `8.7`, Android Gradle Plugin `8.4.2`, KSP `1.9.24-1.0.20`
+- **SDK Targets:** `compileSdk = 36`, `minSdk = 26`, `targetSdk = 34`, `jvmTarget = 1.8`
+- **Persistence:**
+  - Room `2.6.1` (`strict_clock_database`, schema version `6`)
+  - Jetpack DataStore Preferences `1.0.0` (`settings`)
+- **Testing:** JUnit 4, `kotlinx-coroutines-test`, `room-testing`, Robolectric `4.12.2`, `androidx.compose.ui:ui-test-junit4`
+  - Unit tests run with `isIncludeAndroidResources = true` and forced `en-US` JVM locale (`app/build.gradle.kts`).
+
+---
+
+## Common Commands
+
+Run from the repository root (`/home/efe/project/alarm2`):
+
+```bash
+# Run all unit & Robolectric/Compose UI tests
+./gradlew testDebugUnitTest --no-daemon
+
+# Build debug APK
+./gradlew assembleDebug
+
+# Build release APK (requires keys/matco-release.jks and KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD env vars)
+./gradlew assembleRelease
+
+# Run Android lint checks
+./gradlew lintDebug
+```
+
+---
+
+## Architecture & Directory Structure
+
+The app uses manual dependency injection via `StrictClockApplication` (lazy singletons) and `AlarmViewModelFactory`, with unidirectional data flow (`StateFlow` + Jetpack Compose).
+
+```
+app/src/main/java/com/efe/alarm/
+├── StrictClockApplication.kt     # App-level singletons: database, repository, scheduler, userPreferencesRepository, ThemeManager init
+├── MainActivity.kt               # Single-activity host, lock-screen flags (showWhenLocked/turnScreenOn/keepScreenOn), intent state
+├── data/
+│   ├── AlarmEntity.kt            # Room @Entity("alarms") with v6 Stitch Coquette fields
+│   ├── AlarmDao.kt               # Room DAO (Flow<List<AlarmEntity>> + sync queries)
+│   ├── AlarmRepository.kt        # Repository wrapping AlarmDao
+│   ├── AppDatabase.kt            # Room DB v6 with MIGRATION_4_5 and MIGRATION_5_6
+│   └── UserPreferencesRepository.kt # DataStore prefs + PBKDF2-HMAC-SHA256 Emergency PIN hashing & lockout
+├── domain/missions/
+│   ├── MissionModels.kt          # MissionType (7 missions) & MissionDifficulty (EASY, MEDIUM, HARD)
+│   ├── MissionShuffleUtils.kt    # Shared non-identical shuffle + rotation fallback helper
+│   ├── MathMissionEngine.kt      # Classic, Missing operand, Comparison sub-modes
+│   ├── TypingMissionEngine.kt    # Phrase / attention code typing
+│   ├── PatternMissionEngine.kt   # Sequential tap ordering
+│   ├── MemoryMissionEngine.kt    # Highlighted grid recall
+│   ├── StroopMissionEngine.kt    # Word meaning vs. ink color conflict
+│   ├── ShakeMissionEngine.kt     # Rapid tap / accelerometer energy fill
+│   └── ComboMissionEngine.kt     # 5-step chain (MATH -> STROOP -> MEMORY -> PATTERN -> SHAKE) with 20s inactivity reset
+├── service/
+│   ├── NotificationIds.kt        # Centralized notification IDs (ALARM, TIMER, FALLBACK_ALARM, WAKE_UP_CHECK, STOPWATCH)
+│   ├── AlarmScheduler.kt         # AlarmManager exact scheduling (alarm, snooze, wake-up check, wake-up timeout)
+│   ├── AlarmReceiver.kt          # Triggers AlarmService when alarm fires
+│   ├── AlarmService.kt           # Foreground mediaPlayback service; holds active alarm StateFlows, progressive volume & volume lock
+│   ├── WakeUpCheckReceiver.kt    # 3-min post-dismissal check + 35s timeout -> HARD siren alarm
+│   ├── BootReceiver.kt           # Reschedules active alarms after BOOT_COMPLETED
+│   ├── AntiPowerOffService.kt    # AccessibilityService blocking SystemUI power menu while AlarmService.isRinging
+│   ├── StopwatchManager.kt / StopwatchService.kt
+│   └── TimerManager.kt / TimerService.kt
+├── ui/
+│   ├── StrictClockApp.kt         # Top-level UI router (priority: Ringing -> WakeUpCheck -> PermissionGate -> MissionPreview -> Utility -> Dock)
+│   ├── AlarmViewModel.kt         # Main ViewModel managing alarms, modals, streak, PIN, and wake-up checks
+│   ├── StopwatchScreen.kt / TimerScreen.kt
+│   ├── missions/                 # MissionRunnerRouter.kt, MissionCommonChrome.kt, and 7 *MissionView.kt composables
+│   ├── screens/                  # AlarmsHomeScreen (+ AlarmCardComponents, HomeHeaderAndBanners),
+│   │                             # AlarmEditModal (+ AlarmEditSections, AlarmSoundAndWallpaperPickers),
+│   │                             # AlarmRingingScreen (+ AlarmRingingComponents, EmergencyPinDialog),
+│   │                             # MissionsHubScreen, StreakScreen, ProfileSettingsScreen,
+│   │                             # PermissionGateScreen (+ PermissionGateComponents), WakeUpCheckModal
+│   └── theme/                    # StitchCoquetteTokens.kt, CoquetteComponents.kt, Theme.kt, ThemeManager.kt, Type.kt
+└── utils/
+    ├── AlarmUtils.kt             # Next trigger time calculation & formatting
+    ├── MediaUtils.kt             # Ringtone/sound playback helpers
+    └── PermissionHelper.kt       # Exact alarm, notifications, battery optimization, device admin, accessibility checks
+```
+
+### Reference & Design Directories
+- `alarm-prompts/`: Turkish UI/UX design specifications (`DESIGN.md`, `00`–`12`) for each screen and mission.
+- `docs/superpowers/plans/`: Architectural and merge implementation plans.
+- `app/src/test/java/com/efe/alarm/`:
+  - `data/AlarmMigrationAndDaoTest.kt`
+  - `domain/missions/AllSevenMissionsEngineTest.kt`
+  - `service/AlarmLogicAndBugFixTest.kt`
+  - `ui/StitchUiAndDockTest.kt`
+
+---
+
+## Core Conventions & Guardrails
+
+### 1. The 7-Mission Contract
+Only the 7 `MissionType` values (`MATH`, `TYPING`, `PATTERN`, `MEMORY`, `STROOP`, `SHAKE`, `COMBO`) are supported.
+- Legacy values (`QR_CODE`, `CAMERA`, `AI_CAMERA`, `PUZZLE`, `REFLEX`, `NONE`) are mapped safely in `MissionType.fromStorageKey` and `AppDatabase.MIGRATION_5_6`.
+- If you add or modify fields on `AlarmEntity`, you **must** increment the `@Database(version = ...)` in `AppDatabase.kt`, provide an explicit `Migration`, and update `AlarmMigrationAndDaoTest.kt`.
+
+### 2. Design System & Theming
+- The app supports **Light Pink** (`StitchLightTokens`) and **Dark Neon Pink** (`StitchDarkNeonTokens`) via `LocalCoquettePalette.current` (`CoquettePalette`).
+- **Do not hardcode colors** in UI composables; always use `LocalCoquettePalette.current` tokens and `StitchTextStyles` / `CoquetteComponents`.
+- **Language:** All user-facing UI strings, labels, and notifications are in **Turkish**. Code symbols, KDoc comments, and tests should remain in **English**.
+
+### 3. Compose Layout & State Rules
+- **Avoid nested `verticalScroll`:** `ComboMissionView` embeds individual mission views as steps. Never wrap an embedded mission view in an unbounded `verticalScroll` inside another scrollable container (causes Compose measurement crashes; see `0bd5c14`).
+- **UI Routing Priority:** `StrictClockApp.kt` enforces a strict priority stack (`AlarmRingingScreen` > `WakeUpCheckModal` > `PermissionGateScreen` > `MissionRunnerScreen` preview > `UtilityOverlay` > `CoquetteDockBar` tabs). Preserve this order so active alarms cannot be bypassed.
+
+### 4. Background Services, Security & Permissions
+- **Emergency PIN (`UserPreferencesRepository`):** PINs must be at least 4 characters and hashed with `PBKDF2WithHmacSHA256` (100,000 iterations, 16-byte random salt). Failed attempts are tracked via `recordPinAttemptResult` (5 failures trigger a 30-second lockout).
+- **Anti-Power-Off (`AntiPowerOffService`):** Only intercepts `com.android.systemui` power/shutdown dialogs when `AlarmService.isRinging` is `true`, throttled to 500ms. **Never** intercept events where `event.packageName == this.packageName`, or internal dialogs like `EmergencyPinDialog` will be dismissed.
+- **BroadcastReceivers (`AlarmReceiver`, `WakeUpCheckReceiver`):** Use `goAsync()` with `withTimeout` when accessing Room/DataStore, and always fall back to a high-priority notification if `startForegroundService` throws on background restrictions.
+- **Launcher Aliases:** `MainActivity` is launched through 5 `activity-alias` entries (`AliasIcon1`..`AliasIcon5`) in `AndroidManifest.xml` to support dynamic mascot app icons. Keep `MainActivity` `exported="false"` and preserve the aliases.
+
+---
+
+## Verification Expectations
+
+Before finishing any code change:
+1. Run `./gradlew testDebugUnitTest --no-daemon` and confirm all unit, Room migration, and Compose UI tests pass.
+2. If modifying `AndroidManifest.xml`, services, or Compose layouts, verify `./gradlew assembleDebug` succeeds cleanly.
