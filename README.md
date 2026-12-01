@@ -16,46 +16,58 @@ Coquette** tasarım sistemiyle (artı 3 koyu tema) birleştirildi.
 
 ## Ekran görüntüleri
 
-> Bu bölümdeki dosyalar `docs/assets/screenshots/` altına eklendiğinde galeri otomatik olarak dolar.
-> Dosya adları ve içerikleri [`docs/assets/screenshots/README.md`](docs/assets/screenshots/README.md)
-> içinde listelenmiştir; yeni görüntüler geldiğinde bu tablo `<img>` etiketleriyle galeriye çevrilir.
+Görseller bu depodaki uygulamadan, release derlemesiyle alınmıştır
+(`SERIAL=<cihaz> ./scripts/screenshots.sh <ad>`; ayrıntılar
+[`docs/assets/screenshots/README.md`](docs/assets/screenshots/README.md)).
 
 ### Temalar
 
-| Tema | Dosya | Ne gösterir |
-| --- | --- | --- |
-| Açık Pembe | `theme-light-pink.png` | ana ekran, açık pembe, kurdeleli başlık, cam dock |
-| Koyu Neon Pembe | `theme-dark-neon.png` | ana ekran, neon pembe koyu yüzeyler |
-| AMOLED Siyah | `theme-amoled.png` | saf siyah zemin, rim-light kartlar, gölgesiz yüzeyler |
-| Kort Gecesi | `theme-court-night.png` | lacivert + turuncu, kurdelasız (PLAIN) varyant |
+<table>
+<tr>
+<td align="center"><img src="docs/assets/screenshots/theme-light-pink.webp" width="200" alt="Açık Pembe" /><br/><sub>Açık Pembe</sub></td>
+<td align="center"><img src="docs/assets/screenshots/theme-dark-neon.webp" width="200" alt="Koyu Neon Pembe" /><br/><sub>Koyu Neon Pembe</sub></td>
+<td align="center"><img src="docs/assets/screenshots/theme-amoled.webp" width="200" alt="AMOLED Siyah" /><br/><sub>AMOLED Siyah</sub></td>
+<td align="center"><img src="docs/assets/screenshots/theme-court-night.webp" width="200" alt="Kort Gecesi" /><br/><sub>Kort Gecesi</sub></td>
+</tr>
+</table>
 
 ### Akışlar
 
-| Ekran | Dosya |
-| --- | --- |
-| Ana ekran (alarm kartları + haftalık şerit) | `home.png` |
-| Yeni alarm / düzenleme modalı | `alarm-editor.png` |
-| Çalan alarm ekranı (görev özeti + ses kilidi) | `alarm-ringing.png` |
-| Görevler sekmesi | `missions-hub.png` |
-| Acil kapatma PIN diyaloğu | `emergency-pin.png` |
-| Uyanma kontrolü modalı | `wakeup-check.png` |
-| İzinler ekranı | `permission-gate.png` |
-| Profil (tema 2×2 seçici, ayarlar) | `profile.png` |
-| Uyanma serisi | `streak.png` |
-| Kronometre | `stopwatch.png` |
-| Zamanlayıcı | `timer.png` |
+<table>
+<tr>
+<td align="center"><img src="docs/assets/screenshots/home.webp" width="200" alt="Ana ekran" /><br/><sub>Ana ekran</sub></td>
+<td align="center"><img src="docs/assets/screenshots/alarm-editor.webp" width="200" alt="Yeni alarm / düzenleme" /><br/><sub>Yeni alarm / düzenleme</sub></td>
+<td align="center"><img src="docs/assets/screenshots/alarm-ringing.webp" width="200" alt="Çalan alarm" /><br/><sub>Çalan alarm</sub></td>
+<td align="center"><img src="docs/assets/screenshots/missions-hub.webp" width="200" alt="Görevler sekmesi" /><br/><sub>Görevler sekmesi</sub></td>
+</tr>
+<tr>
+<td align="center"><img src="docs/assets/screenshots/emergency-pin.webp" width="200" alt="Acil kapatma PIN'i" /><br/><sub>Acil kapatma PIN'i</sub></td>
+<td align="center"><img src="docs/assets/screenshots/wakeup-check.webp" width="200" alt="3 dk uyanma kontrolü" /><br/><sub>3 dk uyanma kontrolü</sub></td>
+<td align="center"><img src="docs/assets/screenshots/permission-gate.webp" width="200" alt="İzinler ekranı" /><br/><sub>İzinler ekranı</sub></td>
+<td align="center"><img src="docs/assets/screenshots/profile.webp" width="200" alt="Profil & tema seçici" /><br/><sub>Profil & tema seçici</sub></td>
+</tr>
+<tr>
+<td align="center"><img src="docs/assets/screenshots/streak.webp" width="200" alt="Uyanma serisi" /><br/><sub>Uyanma serisi</sub></td>
+<td align="center"><img src="docs/assets/screenshots/stopwatch.webp" width="200" alt="Kronometre" /><br/><sub>Kronometre</sub></td>
+<td align="center"><img src="docs/assets/screenshots/timer.webp" width="200" alt="Zamanlayıcı" /><br/><sub>Zamanlayıcı</sub></td>
+</tr>
+</table>
 
-### Görevler
+### Yedi görev
 
-| Görev | Dosya |
-| --- | --- |
-| Matematik (klasik / eksik terim / karşılaştırma) | `mission-math.png` |
-| Yazma (cümle / dikkat kodu / captcha / karışık) | `mission-typing.png` |
-| Sıralı dokunuş | `mission-pattern.png` |
-| Hafıza matrisi | `mission-memory.png` |
-| Stroop (kelime vs. renk) | `mission-stroop.png` |
-| Sarsma / refleks enerjisi | `mission-shake.png` |
-| Karışık zincir (5 adım) | `mission-combo.png` |
+<table>
+<tr>
+<td align="center"><img src="docs/assets/screenshots/mission-math.webp" width="200" alt="Matematik" /><br/><sub>Matematik</sub></td>
+<td align="center"><img src="docs/assets/screenshots/mission-typing.webp" width="200" alt="Yazı & Kod" /><br/><sub>Yazı & Kod</sub></td>
+<td align="center"><img src="docs/assets/screenshots/mission-pattern.webp" width="200" alt="Sıralı Dokunuş" /><br/><sub>Sıralı Dokunuş</sub></td>
+<td align="center"><img src="docs/assets/screenshots/mission-memory.webp" width="200" alt="Hafıza Matrisi" /><br/><sub>Hafıza Matrisi</sub></td>
+</tr>
+<tr>
+<td align="center"><img src="docs/assets/screenshots/mission-stroop.webp" width="200" alt="Renk Çelişkisi" /><br/><sub>Renk Çelişkisi</sub></td>
+<td align="center"><img src="docs/assets/screenshots/mission-shake.webp" width="200" alt="Enerji & Refleks" /><br/><sub>Enerji & Refleks</sub></td>
+<td align="center"><img src="docs/assets/screenshots/mission-combo.webp" width="200" alt="Karışık Zincir" /><br/><sub>Karışık Zincir</sub></td>
+</tr>
+</table>
 
 ---
 
