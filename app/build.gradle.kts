@@ -88,7 +88,7 @@ dependencies {
     implementation("androidx.datastore:datastore-preferences:1.0.0")
 
     // Real-time backdrop blur for SimpMusic-style Liquid Glass dock
-    implementation("dev.chrisbanes.haze:haze:0.7.3")
+    implementation("dev.chrisbanes.haze:haze:2.1.0")
 
     // Unit, Room, Coroutines & Compose UI Tests
     testImplementation("junit:junit:4.13.2")
