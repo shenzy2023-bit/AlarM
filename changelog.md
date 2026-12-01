@@ -9,6 +9,7 @@
 - **Boot receiver daraltıldı:** korumasız `QUICKBOOT_POWERON` kaldırıldı, yalnızca `BOOT_COMPLETED` / `MY_PACKAGE_REPLACED`.
 - **Accessibility kapsamı:** servis yalnızca sistem güç menüsü paketlerinden olay alıyor (`packageNames`), `notificationTimeout=500`.
 - **Repo hijyeni:** `kls_database.db`, README star-history token'ı ve mutlak yerel yollar temizlendi; `SECURITY.md` + `PRIVACY.md` eklendi.
+- **README sıfırdan yazıldı:** Türkçe, dört tema + tüm akışları ve yedi görevi anlatan tek doküman; upstream’den hotlink edilen ekran görüntüleri kaldırıldı. Yeni görseller `scripts/screenshots.sh` ile `docs/assets/screenshots/` altına alınır.
 
 ---
 

@@ -8,7 +8,7 @@ This file provides guidance to AI coding agents and contributors working in this
 
 The codebase evolved from `Hotaro26/Mascot` and was recently unified with the Google Stitch **"Sweet Pink & Ribbon Coquette"** UI (`feat/stitch-coquette-merge`).
 
-> **Note on `README.md`:** the README is a user-facing overview; the legacy Mascot features it used to advertise (ML Kit object detection, QR scanning, Flashbang, Device Admin "Invincible Mode") are gone and replaced by the 7 missions in `MissionType`. Always treat the code in `app/src/` and the specs in `alarm-prompts/` as the source of truth. Security posture and data handling are documented in `SECURITY.md` and `PRIVACY.md` — keep them in sync when permissions or storage change.
+> **Note on `README.md`:** the README is the Turkish, user-facing overview (all UI copy is Turkish; code and docs stay English). It must only embed screenshots captured from this app: no hotlinked images from other repositories. Capture them with `SERIAL=<device> ./scripts/screenshots.sh <name>` into `docs/assets/screenshots/` using the file names listed in `docs/assets/screenshots/README.md`. Legacy Mascot features (ML Kit object detection, QR scanning, Flashbang, Device Admin "Invincible Mode") are gone and replaced by the 7 missions in `MissionType`. Always treat the code in `app/src/` and the specs in `alarm-prompts/` as the source of truth. Security posture and data handling are documented in `SECURITY.md` and `PRIVACY.md` — keep them in sync when permissions or storage change.
 
 ---
 
@@ -100,7 +100,7 @@ app/src/main/java/com/efe/alarm/
 ### Reference & Design Directories
 - `alarm-prompts/`: Turkish UI/UX design specifications (`DESIGN.md`, `00`–`12`) for each screen and mission.
 - `docs/licenses/`: third-party license texts (e.g. `PlusJakartaSans-OFL.txt` for the bundled typeface).
-- `docs/assets/`: source artwork (mascot icons) that is not shipped in the APK.
+- `docs/assets/`: source artwork (mascot icons) plus `docs/assets/screenshots/` (README gallery shots, captured with `scripts/screenshots.sh`).
 - `SECURITY.md` / `PRIVACY.md`: vulnerability reporting process and the on-device-only data story.
 - `docs/perf/`: performance budget, measurement method and the regressions fixed in review.
 - `docs/superpowers/plans/`: Architectural and merge implementation plans.
