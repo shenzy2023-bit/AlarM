@@ -2,59 +2,24 @@ package com.efe.alarm.ui.theme
 
 import androidx.compose.material3.Typography
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.DeviceFontFamilyName
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.googlefonts.Font as GoogleFontEntry
-import androidx.compose.ui.text.googlefonts.GoogleFont
 import androidx.compose.ui.unit.sp
-
-private val GoogleFontsProvider = GoogleFont.Provider(
-    providerAuthority = "com.google.android.gms.fonts",
-    providerPackage = "com.google.android.gms",
-    certificates = emptyList()
-)
-
-private val PlusJakartaSansGoogleFont = GoogleFont("Plus Jakarta Sans")
-private val SansSerifFallbackName = DeviceFontFamilyName("sans-serif")
+import com.efe.alarm.R
 
 /**
- * Plus Jakarta Sans font family backed by Google Fonts with a deterministic
- * system sans-serif fallback per weight so offline and Robolectric renders
- * never crash.
+ * Plus Jakarta Sans (SIL OFL 1.1, see `docs/licenses/PlusJakartaSans-OFL.txt`) is bundled as
+ * five static weights instead of being fetched from the Google Fonts provider. Bundling keeps
+ * typography identical offline, removes the dependency on Play Services, and avoids the
+ * provider-signature trust problem that comes with downloadable fonts.
  */
 val PlusJakartaSansFontFamily: FontFamily = FontFamily(
-    GoogleFontEntry(
-        googleFont = PlusJakartaSansGoogleFont,
-        fontProvider = GoogleFontsProvider,
-        weight = FontWeight.Normal
-    ),
-    Font(SansSerifFallbackName, weight = FontWeight.Normal),
-    GoogleFontEntry(
-        googleFont = PlusJakartaSansGoogleFont,
-        fontProvider = GoogleFontsProvider,
-        weight = FontWeight.Medium
-    ),
-    Font(SansSerifFallbackName, weight = FontWeight.Medium),
-    GoogleFontEntry(
-        googleFont = PlusJakartaSansGoogleFont,
-        fontProvider = GoogleFontsProvider,
-        weight = FontWeight.SemiBold
-    ),
-    Font(SansSerifFallbackName, weight = FontWeight.SemiBold),
-    GoogleFontEntry(
-        googleFont = PlusJakartaSansGoogleFont,
-        fontProvider = GoogleFontsProvider,
-        weight = FontWeight.Bold
-    ),
-    Font(SansSerifFallbackName, weight = FontWeight.Bold),
-    GoogleFontEntry(
-        googleFont = PlusJakartaSansGoogleFont,
-        fontProvider = GoogleFontsProvider,
-        weight = FontWeight.ExtraBold
-    ),
-    Font(SansSerifFallbackName, weight = FontWeight.ExtraBold)
+    Font(R.font.plus_jakarta_sans_regular, weight = FontWeight.Normal),
+    Font(R.font.plus_jakarta_sans_medium, weight = FontWeight.Medium),
+    Font(R.font.plus_jakarta_sans_semibold, weight = FontWeight.SemiBold),
+    Font(R.font.plus_jakarta_sans_bold, weight = FontWeight.Bold),
+    Font(R.font.plus_jakarta_sans_extrabold, weight = FontWeight.ExtraBold)
 )
 
 /**

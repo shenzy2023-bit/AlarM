@@ -96,15 +96,25 @@ class UserPreferencesRepository(context: Context) {
 
     suspend fun saveEmergencyPin(rawPin: String) {
         val trimmed = rawPin.trim()
-        val encoded = if (trimmed.isEmpty()) {
-            ""
-        } else {
-            require(trimmed.length >= 4) { "PIN en az 4 karakter olmalıdır." }
-            hashPinSalted(trimmed)
+        if (trimmed.isNotEmpty()) {
+            require(trimmed.length >= MIN_PIN_LENGTH) {
+                "PIN en az $MIN_PIN_LENGTH karakter olmalıdır."
+            }
         }
+        writePinHash(trimmed)
+    }
+
+    /**
+     * Persists [trimmed] (already validated by [saveEmergencyPin]) and clears the lockout ladder.
+     * Kept separate so legacy hash migration can upgrade short PINs that are still valid for
+     * verification but would fail today's minimum-length rule.
+     */
+    private suspend fun writePinHash(trimmed: String) {
+        val encoded = if (trimmed.isEmpty()) "" else hashPinSalted(trimmed)
         dataStore.edit {
             it[EMERGENCY_PIN_HASH_KEY] = encoded
             it[PIN_FAILED_ATTEMPTS_KEY] = 0
+            it[PIN_LOCKOUT_LEVEL_KEY] = 0
             it[PIN_LOCKOUT_UNTIL_MS_KEY] = 0L
         }
     }
@@ -125,32 +135,41 @@ class UserPreferencesRepository(context: Context) {
                 val legacyBytes = sha256Bytes(trimmed)
                 val expectedBytes = hexToBytes(storedHash) ?: return@withContext false
                 val matched = MessageDigest.isEqual(expectedBytes, legacyBytes)
-                if (matched && trimmed.length >= 4) {
-                    saveEmergencyPin(trimmed)
+                if (matched) {
+                    writePinHash(trimmed)
                 }
                 matched
             }
         }
     }
 
+    /**
+     * Records one PIN verification attempt.
+     *
+     * Wrong guesses escalate instead of resetting to a flat 30 s penalty: every [PIN_MAX_ATTEMPTS]
+     * failures raise the lockout level, and the wait grows 30 s → 5 min → 30 min → 1 h. Levels and
+     * attempts live in DataStore so force-stopping the process does not reset the ladder.
+     */
     suspend fun recordPinAttemptResult(success: Boolean, nowMs: Long = System.currentTimeMillis()) {
         dataStore.edit { prefs ->
             if (success) {
                 prefs[PIN_FAILED_ATTEMPTS_KEY] = 0
+                prefs[PIN_LOCKOUT_LEVEL_KEY] = 0
+                prefs[PIN_LOCKOUT_UNTIL_MS_KEY] = 0L
+                return@edit
+            }
+            val lockoutUntilMs = prefs[PIN_LOCKOUT_UNTIL_MS_KEY] ?: 0L
+            // A locked-out device must not burn through attempts while the dialog is disabled.
+            if (lockoutUntilMs > nowMs) return@edit
+            val nextAttempts = (prefs[PIN_FAILED_ATTEMPTS_KEY] ?: 0) + 1
+            if (nextAttempts < PIN_MAX_ATTEMPTS) {
+                prefs[PIN_FAILED_ATTEMPTS_KEY] = nextAttempts
                 prefs[PIN_LOCKOUT_UNTIL_MS_KEY] = 0L
             } else {
-                val currentLockoutUntilMs = prefs[PIN_LOCKOUT_UNTIL_MS_KEY] ?: 0L
-                val baseAttempts = if (currentLockoutUntilMs > 0L && nowMs >= currentLockoutUntilMs) {
-                    prefs[PIN_LOCKOUT_UNTIL_MS_KEY] = 0L
-                    0
-                } else {
-                    prefs[PIN_FAILED_ATTEMPTS_KEY] ?: 0
-                }
-                val nextAttempts = baseAttempts + 1
-                prefs[PIN_FAILED_ATTEMPTS_KEY] = nextAttempts
-                if (nextAttempts >= 5) {
-                    prefs[PIN_LOCKOUT_UNTIL_MS_KEY] = nowMs + 30_000L
-                }
+                val nextLevel = (prefs[PIN_LOCKOUT_LEVEL_KEY] ?: 0) + 1
+                prefs[PIN_FAILED_ATTEMPTS_KEY] = 0
+                prefs[PIN_LOCKOUT_LEVEL_KEY] = nextLevel
+                prefs[PIN_LOCKOUT_UNTIL_MS_KEY] = nowMs + lockoutDurationMs(nextLevel)
             }
         }
     }
@@ -238,6 +257,7 @@ class UserPreferencesRepository(context: Context) {
         val MAX_VOLUME_PERCENT_KEY = intPreferencesKey("max_volume_percent")
         val EMERGENCY_PIN_HASH_KEY = stringPreferencesKey("emergency_pin_hash")
         val PIN_FAILED_ATTEMPTS_KEY = intPreferencesKey("pin_failed_attempts")
+        val PIN_LOCKOUT_LEVEL_KEY = intPreferencesKey("pin_lockout_level")
         val PIN_LOCKOUT_UNTIL_MS_KEY = longPreferencesKey("pin_lockout_until_ms")
         val PENDING_WAKEUP_CHECK_ALARM_ID_KEY = intPreferencesKey("pending_wakeup_check_alarm_id")
         val PENDING_SNOOZE_UNTIL_MS_KEY = longPreferencesKey("pending_snooze_until_ms")
@@ -252,6 +272,26 @@ class UserPreferencesRepository(context: Context) {
 
         private const val PBKDF2_ITERATIONS = 100_000
         private const val PBKDF2_KEY_BITS = 256
+
+        /** Digits/characters below this cannot be saved any more; existing PINs stay verifiable. */
+        const val MIN_PIN_LENGTH = 6
+
+        /** Wrong guesses allowed inside one lockout level. */
+        const val PIN_MAX_ATTEMPTS = 5
+
+        private val PIN_LOCKOUT_LADDER_MS = longArrayOf(
+            30_000L,        // level 1: 30 s
+            5 * 60_000L,    // level 2: 5 min
+            30 * 60_000L,   // level 3: 30 min
+            60 * 60_000L    // level 4+: 1 h
+        )
+
+        /** Wait applied after [level] consecutive exhausted attempt blocks. */
+        fun lockoutDurationMs(level: Int): Long {
+            if (level <= 0) return 0L
+            val index = (level - 1).coerceAtMost(PIN_LOCKOUT_LADDER_MS.lastIndex)
+            return PIN_LOCKOUT_LADDER_MS[index]
+        }
 
         fun hashPinSalted(pin: String): String {
             val salt = ByteArray(16).also { SecureRandom().nextBytes(it) }

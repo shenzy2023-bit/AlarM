@@ -95,7 +95,7 @@ class AlarmService : Service() {
             val notification = NotificationCompat.Builder(context, "alarm_channel_v2")
                 .setContentTitle("AlarM • $currentAlarmLabel").setContentText("Uyan! Zorunlu Görev: ${MissionType.fromStorageKey(currentChallengeType).displayTitleTr}")
                 .setSmallIcon(android.R.drawable.ic_lock_idle_alarm).setPriority(NotificationCompat.PRIORITY_MAX)
-                .setCategory(NotificationCompat.CATEGORY_ALARM).setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                .setCategory(NotificationCompat.CATEGORY_ALARM).setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
                 .setContentIntent(pending).setOngoing(true).build()
             try {
                 context.getSystemService(NotificationManager::class.java)?.notify(NotificationIds.ALARM, notification)
@@ -129,7 +129,7 @@ class AlarmService : Service() {
             ).apply {
                 description = "Görev kilitli tam zamanlı alarm bildirimleri"
                 setBypassDnd(true)
-                lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+                lockscreenVisibility = Notification.VISIBILITY_PRIVATE
             }
             val manager = getSystemService(NotificationManager::class.java)
             manager?.createNotificationChannel(channel)
@@ -211,7 +211,7 @@ class AlarmService : Service() {
             .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
-            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setContentIntent(fullScreenPendingIntent)
             .setFullScreenIntent(fullScreenPendingIntent, true)
             .setOngoing(true)

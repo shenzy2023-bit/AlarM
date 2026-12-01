@@ -1,5 +1,17 @@
 # AlarM — Changelog
 
+## 2026-12-01 — Güvenlik sertleştirmesi
+- **Fontlar gömüldü:** Plus Jakarta Sans (`res/font`, SIL OFL 1.1) artık APK içinde; Google Fonts sağlayıcısı ve boş sertifika listesi kaldırıldı. Çevrimdışı tipografi ve Robolectric çıktısı aynı.
+- **`INTERNET` izni kaldırıldı:** uygulamada hiçbir ağ çağrısı yok; en az ayrıcalık.
+- **Acil PIN politikası:** yeni PIN'ler en az 6 hane; kilit merdiveni 30 sn → 5 dk → 30 dk → 1 sa (seviye başına 5 hatalı deneme). Kilit aktifken yapılan denemeler sayaç yakmıyor.
+- **Snooze limiti servis katmanında da zorunlu:** `SnoozePolicy.canSnooze(...)` `stopService` öncesi kontrol ediliyor; butonun gizlenmesi artık tek savunma değil.
+- **Bildirim gizliliği:** alarm bildirimleri `VISIBILITY_PRIVATE`; kullanıcı etiketi kilit ekranında görünmüyor.
+- **Boot receiver daraltıldı:** korumasız `QUICKBOOT_POWERON` kaldırıldı, yalnızca `BOOT_COMPLETED` / `MY_PACKAGE_REPLACED`.
+- **Accessibility kapsamı:** servis yalnızca sistem güç menüsü paketlerinden olay alıyor (`packageNames`), `notificationTimeout=500`.
+- **Repo hijyeni:** `kls_database.db`, README star-history token'ı ve mutlak yerel yollar temizlendi; `SECURITY.md` + `PRIVACY.md` eklendi.
+
+---
+
 ## 2026-11-30 — "Kort Gecesi" (Court Night) dördüncü tema
 - Yeni koyu tema: lacivert zemin (`#0A101C`) + basketbol turuncusu (`#F97316`), court-line mavisi aksan (`#60A5FA`).
 - `ThemePreset` (4 preset) + `CourtNightTokens` / `courtNightPalette()`; DataStore şeması değişmedi.
