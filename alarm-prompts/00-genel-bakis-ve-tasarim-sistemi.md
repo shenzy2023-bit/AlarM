@@ -1,6 +1,6 @@
 # AlarM (Uyanık) — Genel Bakış ve Pembe Tasarım Sistemi
 
-Bu klasör, `/home/efe/project/alarm` (Expo / React Native) projesindeki **her ekran, modal, sekme/hızlı erişim butonu ve görev alt sayfası** için ayrı ayrı hazırlanmış detaylı sayfa incelemelerini ve **pembe tonlarında** hazır tasarım/geliştirme promptlarını içerir.
+Bu klasör, eski `alarm` (Expo / React Native) projesindeki **her ekran, modal, sekme/hızlı erişim butonu ve görev alt sayfası** için ayrı ayrı hazırlanmış detaylı sayfa incelemelerini ve **pembe tonlarında** hazır tasarım/geliştirme promptlarını içerir.
 
 ## Sayfa ve Sekme Haritası
 

@@ -7,7 +7,7 @@
 
 **Architecture:** Tek modüllü Android (`com.hotaro.mascot`) Clean-Layered mimari: Room (`AppDatabase` v5 → v6 migration) + DataStore tabanlı kalıcı veri katmanı; `AlarmScheduler` (`AlarmManager.setAlarmClock`), `AlarmService` (foreground playback + progressive/locked volume + wake-up check zamanlayıcı), `BootReceiver` ve `AntiPowerOffService` servis katmanı; saf Kotlin test edilebilir `domain/missions/` motorları (7 görev + Zincir modu); `ui/theme/` 1-to-1 Stitch Coquette bileşenleri ve 4 sekmeli `AppDock` etrafında Compose ekranları.
 
-**Tech Stack:** Kotlin `1.9.22` (veya JDK 21 uyumlu `1.9.24+`), Jetpack Compose BOM `2024.02.00`, Material 3 + Material Icons Extended, Room `2.6.1` (KSP), DataStore Preferences `1.0.0`, Gradle Wrapper `8.7` (Temurin JDK 21 uyumu), Android SDK (`/home/efe/Android/sdk`, AVD `lumina_test`), JUnit4 + Kotlin Coroutines Test + Compose UI Test + Robolectric (gerekirse), Google `Plus Jakarta Sans` font ailesi.
+**Tech Stack:** Kotlin `1.9.22` (veya JDK 21 uyumlu `1.9.24+`), Jetpack Compose BOM `2024.02.00`, Material 3 + Material Icons Extended, Room `2.6.1` (KSP), DataStore Preferences `1.0.0`, Gradle Wrapper `8.7` (Temurin JDK 21 uyumu), Android SDK (`$ANDROID_HOME`, AVD `lumina_test`), JUnit4 + Kotlin Coroutines Test + Compose UI Test + Robolectric (gerekirse), Google `Plus Jakarta Sans` font ailesi.
 
 **Spec & Sources:**
 - Stitch Projesi: `projects/14707084489814639977` (`DESIGN.md` + 13 DESIGN HTML ekranı: `3c85f7d3`, `db1bbc47`, `1dd0a716`, `d0bcc06e`, `04b34470`, `30f0f049`, `929ad3b5`, `e46d2650`, `32d1c9bc`, `9bc92679`, `a179c37e`, `d0e41627`, `6cafe3f5`)
@@ -107,7 +107,7 @@ Wave 0: İzole Worktree + Gradle/JDK21/SDK Kurulumu [Antigravity + hermes/adb pr
 
 ### Oluşturulacak / Güncellenecek Dosyalar
 - **Build & Konfigürasyon:**
-  - `local.properties` (`sdk.dir=/home/efe/Android/sdk`)
+  - `local.properties` (`sdk.dir=$ANDROID_HOME`)
   - `gradle/wrapper/gradle-wrapper.properties` (Gradle `8.7-bin.zip`, JDK 21 tam desteği)
   - `build.gradle.kts`, `app/build.gradle.kts` (CameraX / MLKit kaldırılır, Compose + Font + Room + Robolectric/UI Test bağımlılıkları eklenir, `compileSdk = 36` / `targetSdk = 34` veya SDK'da kurulu platforma uyumlu ayar)
   - `app/src/main/AndroidManifest.xml` (`CAMERA` izni kaldırılır, `WakeUpCheckReceiver` eklenir, exported bayrakları sıkılaştırılır)
@@ -168,7 +168,7 @@ Wave 0: İzole Worktree + Gradle/JDK21/SDK Kurulumu [Antigravity + hermes/adb pr
 - [ ] **Adım 1:** `codexbar usage --provider all --status` çalıştırıp aktif kotaları doğrula; Claude/GPT haftalık kotası `%10` altındaysa paralel işleri `opencode` (`deepseek-v4.1-flash-free`, `glm-5.3-flash-free`) ve `ollama` (`qwen2.5-coder:14b`) üzerine kilitle.
 - [ ] **Adım 2:** `git status` kontrol et; gerekirse `git worktree add ../alarm2-stitch-merge -b feat/stitch-coquette-merge` (veya yeni çalışma dalı) oluştur (`using-git-worktrees`).
 - [ ] **Adım 3:** Ortam uyumluluğunu çöz:
-  - `local.properties` içine `sdk.dir=/home/efe/Android/sdk` yaz.
+  - `local.properties` içine `sdk.dir=$ANDROID_HOME` yaz.
   - `gradle/wrapper/gradle-wrapper.properties` içinde `distributionUrl` değerini JDK 21 destekleyen `gradle-8.7-bin.zip` olarak güncelle.
   - Kurulu platform (`android-36`, `build-tools 36.0.0`) ile uyumlu olacak şekilde `app/build.gradle.kts` içinde `compileSdk = 36` (veya SDK Manager ile `platforms;android-34` kurulabiliyorsa `34`) ve `targetSdk = 34`, `minSdk = 26` ayarla; Kotlin `1.9.22` + Compose compiler `1.5.8` (veya AGP `8.4.2` / Kotlin `1.9.24` / KSP `1.9.24-1.0.20`) uyumluluğunu test et.
   - CameraX ve ML Kit (`camera-*`, `barcode-scanning`, `image-labeling`) bağımlılıklarını `app/build.gradle.kts`'den kaldır; `androidx.compose.ui:ui-text-google-fonts`, `org.jetbrains.kotlinx:kotlinx-coroutines-test`, `androidx.room:room-testing`, `androidx.test:core-ktx` ekle.
@@ -440,7 +440,7 @@ Wave 0: İzole Worktree + Gradle/JDK21/SDK Kurulumu [Antigravity + hermes/adb pr
 - **Skiller:** `adb-android-bridge`, `hermes-agent`, `verification-before-completion`, `finishing-a-development-branch`
 
 - [ ] **Adım 1:** `./gradlew assembleDebug` ile APK üret (`app/build/outputs/apk/debug/app-debug.apk`).
-- [ ] **Adım 2:** `adb devices` boşsa `/home/efe/Android/sdk/emulator/emulator -avd lumina_test -no-audio -no-snapshot-save` arka planda başlat ve `adb wait-for-device` + `sys.boot_completed` kontrol et.
+- [ ] **Adım 2:** `adb devices` boşsa `$ANDROID_HOME/emulator/emulator -avd lumina_test -no-audio -no-snapshot-save` arka planda başlat ve `adb wait-for-device` + `sys.boot_completed` kontrol et.
 - [ ] **Adım 3:** `adb install -r app/build/outputs/apk/debug/app-debug.apk` ve uygulamayı başlat; ilk açılışta `PermissionGate` ve 4 sekmeli dock ekranlarını (`Alarmlar`, `Görevler`, `Seri`, `Profil/Ayarlar`) test et.
 - [ ] **Adım 4:** ADB üzerinden izinleri / test alarmını tetikle:
   - `adb shell am broadcast` veya UI üzerinden +1 dk alarm kur -> kilit ekranında/emülatörde `AlarmRingingScreen` açılışını ve ses kilidini doğrula -> 7 görevden her birinin hızlı test akışını çalıştır.

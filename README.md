@@ -1,6 +1,6 @@
 # AlarM
 
-sup! welcome to AlarM (formerly Mascot) — it's basically this evil open-source alarm app I made that literally *forces* you out of bed. if you're the type who snoozes 50 times and ends up late to everything, you kinda need this.
+sup! welcome to AlarM (formerly Mascot) — a fork of [Hotaro26/Mascot](https://github.com/Hotaro26/Mascot): an evil open-source alarm app that literally *forces* you out of bed. if you're the type who snoozes 50 times and ends up late to everything, you kinda need this.
 
 AlarM is a mission-locked morning alarm: it won't shut up until you finish a real cognitive or reflex task. everything runs on-device, and all of it wears the **Sweet Pink & Ribbon Coquette** design system.
 
@@ -8,11 +8,10 @@ AlarM is a mission-locked morning alarm: it won't shut up until you finish a rea
 - **7 Morning Missions:** Math (classic / missing operand / comparison), Typing, Tap-the-pattern, Memory matrix, Stroop colour conflict, Shake & reflex, and a 5-step Combo chain that resets after 20 seconds of inactivity.
 - **Snooze is a privilege:** pick 0–2 snoozes per alarm; once they're gone, only the mission turns the alarm off.
 - **3-Minute Wake-Up Check:** after dismissing, the app checks you're actually awake — miss it and the siren comes back.
-- **Invincible Mode:** Device Admin protection makes the app a pain to uninstall while the alarm is blasting.
-- **Anti Power-Off:** the Accessibility guard blocks the system power menu while the alarm is ringing.
+- **Anti Power-Off:** the Accessibility guard blocks the system power menu while the alarm is ringing. There is **no** Device Admin / uninstall blocker — see [Security & limitations](#security--limitations).
 - **Volume Lock + Progressive Volume:** you can't sneak the volume down; the alarm gets louder instead.
-- **Emergency PIN:** a PBKDF2-hashed escape hatch for real emergencies, with a 30-second lockout after 5 wrong tries.
-- **Three themes:** Light Pink, Dark Neon Pink and a true-black **AMOLED** mode with OLED-specific surfaces (no washed-out grey cards, no invisible shadows).
+- **Emergency PIN:** a PBKDF2-HMAC-SHA256 (100k iterations, per-PIN salt) escape hatch for real emergencies, with an escalating lockout (30 s → 5 min → 30 min → 1 h) after every 5 wrong tries.
+- **Four themes:** Light Pink, Dark Neon Pink, a true-black **AMOLED** mode and **Court Night** (navy + burnt orange); each has OLED-specific surfaces (no washed-out grey cards, no invisible shadows).
 - **Liquid glass, properly:** a Haze-backed frosted dock with a drag-to-switch blob, per-tab scroll memory and a full motion system (tab transitions, sheet choreography, rolling clock, accordion missions, animated gate progress).
 - **Time tools:** stopwatch and timer live in the same app, behind the same design language.
 
@@ -67,8 +66,8 @@ if you wanna mess with the code or build it yourself, it's super easy.
 
 1. clone the repo:
    ```bash
-   git clone https://github.com/Hotaro26/Mascot.git
-   cd Mascot
+   git clone https://github.com/shenzy2023-bit/AlarM.git
+   cd AlarM
    ```
 2. open the project in Android Studio (or whatever you use).
 3. let Gradle sync all the dependencies.
@@ -93,21 +92,20 @@ just make sure your code isn't super messy and you're good to go.
 ### License
 
 AlarM is licensed under the [MIT License](LICENSE). do whatever you want with the code, just don't blame me if you still sleep through your math problems.
-## Donate
-You can support Miko development through [kofi](buymeacoffee.com/oi.hotaro)
 
-<a href="buymeacoffee.com/oi.hotaro)
-">
-  <img src="https://github.com/user-attachments/assets/f62638ee-9ad9-42c6-b275-a620b4cabe25" width="128px">
-</a>
+## Security & limitations
 
-## Star History
+- **No network, no telemetry.** the app has no `INTERNET` permission, no analytics SDK and no cloud sync; alarms, streaks and the PIN hash never leave the device (Room + DataStore only, `allowBackup=false`).
+- **No Device Admin / uninstall blocker.** an earlier upstream version advertised one; this fork does not ship it, so Android's normal app-uninstall flow still works.
+- **Anti Power-Off is a convenience guard, not a security boundary.** Android allows the user (or their OEM) to revoke the accessibility service at any time, and root/ADB users can always force-stop the app.
+- **Emergency PIN hardening.** PINs are stored only as salted PBKDF2-HMAC-SHA256 hashes, compared in constant time, and every 5 wrong guesses trigger an escalating lockout stored in DataStore.
+- **Only system-protected boot broadcasts are accepted.** the boot receiver ignores spoofable vendor "quickboot" actions, and every PendingIntent is immutable.
 
-<a href="https://www.star-history.com/?repos=Hotaro26%2FMascot&type=date&legend=top-left">
- <picture>
-   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=Hotaro26/Mascot&type=date&theme=dark&legend=top-left&sealed_token=io7mcINMUHwkTPuKBTsdhZg7GSVRb8gxj-KYJdXS-AylonxnUJ4x7J9YNKNWuUplJGUtYWxi9QaQaamYIWACR1RqXpMGZ1q5TA75t7EY1mx-wopySy98S5kTYfXQj80C33P4gQlkq5U34p5FCqcgmYoTnW1H2gOWqD9ORGAO1UyNiDGUrmfAfTW2Rjzn" />
-   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=Hotaro26/Mascot&type=date&legend=top-left&sealed_token=io7mcINMUHwkTPuKBTsdhZg7GSVRb8gxj-KYJdXS-AylonxnUJ4x7J9YNKNWuUplJGUtYWxi9QaQaamYIWACR1RqXpMGZ1q5TA75t7EY1mx-wopySy98S5kTYfXQj80C33P4gQlkq5U34p5FCqcgmYoTnW1H2gOWqD9ORGAO1UyNiDGUrmfAfTW2Rjzn" />
-   <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=Hotaro26/Mascot&type=date&legend=top-left&sealed_token=io7mcINMUHwkTPuKBTsdhZg7GSVRb8gxj-KYJdXS-AylonxnUJ4x7J9YNKNWuUplJGUtYWxi9QaQaamYIWACR1RqXpMGZ1q5TA75t7EY1mx-wopySy98S5kTYfXQj80C33P4gQlkq5U34p5FCqcgmYoTnW1H2gOWqD9ORGAO1UyNiDGUrmfAfTW2Rjzn" />
- </picture>
-</a>
+found a vulnerability? please read [SECURITY.md](SECURITY.md) before opening a public issue. what data the app touches is described in [PRIVACY.md](PRIVACY.md).
+
+## Credits
+
+- original project: [Hotaro26/Mascot](https://github.com/Hotaro26/Mascot) (MIT).
+- typeface: [Plus Jakarta Sans](https://github.com/tokotype/PlusJakartaSans), SIL Open Font License 1.1 — bundled under `app/src/main/res/font`, license text in [`docs/licenses/PlusJakartaSans-OFL.txt`](docs/licenses/PlusJakartaSans-OFL.txt).
+
 

@@ -16,3 +16,7 @@ local.properties
 app/build/
 /keys/
 graphify-out/
+
+# Local build/tooling artifacts
+kls_database.db
+squashfs-root/
