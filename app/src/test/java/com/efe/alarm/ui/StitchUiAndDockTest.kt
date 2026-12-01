@@ -34,12 +34,18 @@ import com.efe.alarm.ui.theme.AlarmWallpaperTheme
 import com.efe.alarm.ui.theme.CoquetteDockBar
 import com.efe.alarm.ui.theme.CoquettePalette
 import com.efe.alarm.ui.theme.CoquetteTheme
+import com.efe.alarm.ui.theme.CourtNightTokens
 import com.efe.alarm.ui.theme.DockTab
 import com.efe.alarm.ui.theme.LocalCoquettePalette
 import com.efe.alarm.ui.theme.StitchAmoledTokens
 import com.efe.alarm.ui.theme.StitchDarkNeonTokens
 import com.efe.alarm.ui.theme.StitchLightTokens
 import com.efe.alarm.ui.theme.ThemeManager
+import com.efe.alarm.ui.theme.ThemePreset
+import com.efe.alarm.ui.theme.bowSuffix
+import com.efe.alarm.ui.theme.courtNightPalette
+import com.efe.alarm.ui.theme.lightCoquettePalette
+import com.efe.alarm.ui.theme.showsRibbons
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -101,7 +107,7 @@ class StitchUiAndDockTest {
             val currentTab = androidx.compose.runtime.remember {
                 androidx.compose.runtime.mutableStateOf(DockTab.ALARMS)
             }
-            CoquetteTheme(darkTheme = true) {
+            CoquetteTheme(preset = ThemePreset.DARK_NEON) {
                 CoquetteDockBar(
                     selectedTab = currentTab.value,
                     onSelectTab = { currentTab.value = it }
@@ -285,7 +291,7 @@ class StitchUiAndDockTest {
         var capturedPalette: CoquettePalette? = null
 
         composeTestRule.setContent {
-            CoquetteTheme(darkTheme = true, isAmoled = true) {
+            CoquetteTheme(preset = ThemePreset.AMOLED) {
                 capturedPalette = LocalCoquettePalette.current
             }
         }
@@ -344,7 +350,7 @@ class StitchUiAndDockTest {
         var capturedPalette: CoquettePalette? = null
 
         composeTestRule.setContent {
-            CoquetteTheme(darkTheme = true, isAmoled = false) {
+            CoquetteTheme(preset = ThemePreset.DARK_NEON) {
                 capturedPalette = LocalCoquettePalette.current
             }
         }
@@ -427,7 +433,7 @@ class StitchUiAndDockTest {
         val alarmLabel = "Sabah Alarmı"
 
         composeTestRule.setContent {
-            CoquetteTheme(darkTheme = true) {
+            CoquetteTheme(preset = ThemePreset.DARK_NEON) {
                 AlarmRingingScreen(
                     alarm = AlarmEntity(
                         id = 1,
@@ -535,6 +541,104 @@ class StitchUiAndDockTest {
         val results = mutableListOf<TextLayoutResult>()
         checkNotNull(action.action).invoke(results)
         return results.first().layoutInput.style.color
+    }
+
+
+    @Test
+    fun coquetteTheme_courtNight_usesCourtTokensAndPlainDecoration() {
+        var capturedPalette: CoquettePalette? = null
+
+        composeTestRule.setContent {
+            CoquetteTheme(preset = ThemePreset.COURT_NIGHT) {
+                capturedPalette = LocalCoquettePalette.current
+            }
+        }
+        composeTestRule.waitForIdle()
+
+        val palette = requireNotNull(capturedPalette)
+        assertTrue(palette.isDark)
+        assertFalse(palette.isOled)
+        assertEquals(CourtNightTokens.Background, palette.background)
+        assertEquals(CourtNightTokens.CardSurface, palette.cardSurface)
+        assertEquals(CourtNightTokens.Primary, palette.primary)
+        // Court Night is the ornament-free theme: no bow glyph, no 🎀 suffix.
+        assertFalse(palette.showsRibbons)
+        assertEquals("", palette.bowSuffix)
+        // The pink themes must keep their ribbons untouched.
+        assertTrue(lightCoquettePalette().showsRibbons)
+        assertEquals(" 🎀", lightCoquettePalette().bowSuffix)
+    }
+
+    @Test
+    fun courtNightPalette_meetsContrastBudget() {
+        val card = CourtNightTokens.CardSurface
+        val secondary = CourtNightTokens.SurfaceSecondary
+
+        val checks = listOf(
+            "TextPrimary on CardSurface" to
+                contrastRatio(CourtNightTokens.TextPrimary, card),
+            "TextSecondary on CardSurface" to
+                contrastRatio(CourtNightTokens.TextSecondary, card),
+            "TextMuted on CardSurface" to
+                contrastRatio(CourtNightTokens.TextMuted, card),
+            "TextMuted on SurfaceSecondary" to
+                contrastRatio(CourtNightTokens.TextMuted, secondary),
+            "PrimaryDeep on CardSurface" to
+                contrastRatio(CourtNightTokens.PrimaryDeep, card),
+            "Ink text on Primary CTA" to
+                contrastRatio(CourtNightTokens.TextInverse, CourtNightTokens.Primary),
+            "Ink text on PrimaryDeep" to
+                contrastRatio(CourtNightTokens.TextInverse, CourtNightTokens.PrimaryDeep)
+        )
+
+        checks.forEach { (label, ratio) ->
+            assertTrue("$label contrast was $ratio (needs >= 4.5)", ratio >= 4.5)
+        }
+    }
+
+    @Test
+    fun themePreset_resolvesStoredPreferencesIncludingCourtNight() {
+        assertEquals(ThemePreset.COURT_NIGHT, ThemePreset.fromStorage("court_night", false))
+        assertEquals(ThemePreset.AMOLED, ThemePreset.fromStorage("dark_neon", true))
+        assertEquals(ThemePreset.DARK_NEON, ThemePreset.fromStorage("dark_neon", false))
+        assertEquals(ThemePreset.LIGHT_PINK, ThemePreset.fromStorage("light_pink", false))
+        // Legacy values written by earlier builds keep working.
+        assertEquals(ThemePreset.DARK_NEON, ThemePreset.fromStorage("Dark", false))
+        assertEquals(ThemePreset.LIGHT_PINK, ThemePreset.fromStorage("Light", false))
+        assertEquals(ThemePreset.LIGHT_PINK, ThemePreset.fromStorage("System", false, systemDark = false))
+        assertEquals(ThemePreset.DARK_NEON, ThemePreset.fromStorage("System", false, systemDark = true))
+        // AMOLED must never leak onto the court palette.
+        assertEquals(ThemePreset.COURT_NIGHT, ThemePreset.fromStorage("court_night", true))
+        assertEquals(ThemePreset.COURT_NIGHT.palette().background, courtNightPalette().background)
+    }
+
+    @Test
+    fun profileSettings_courtNightTile_selectsCourtTheme() {
+        val app = ApplicationProvider.getApplicationContext<Application>() as StrictClockApplication
+        val viewModel = AlarmViewModel(
+            application = app,
+            repository = app.repository,
+            scheduler = app.scheduler,
+            prefsRepository = app.userPreferencesRepository
+        )
+
+        ThemeManager.setPreset(ThemePreset.LIGHT_PINK)
+
+        composeTestRule.setContent {
+            CoquetteTheme {
+                ProfileSettingsScreen(
+                    viewModel = viewModel,
+                    onOpenPermissionGate = {},
+                    onOpenStopwatch = {},
+                    onOpenTimer = {}
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithText("Kort Gecesi").performScrollTo().performClick()
+
+        assertEquals("court_night", ThemeManager.themeMode.value)
+        assertFalse(ThemeManager.isAmoled.value)
     }
 
     private fun contrastRatio(foreground: Color, background: Color): Double {

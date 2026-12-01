@@ -69,6 +69,7 @@ import com.efe.alarm.ui.theme.LocalCoquettePalette
 import com.efe.alarm.ui.theme.Motion
 import com.efe.alarm.ui.theme.PrimaryPinkButton
 import com.efe.alarm.ui.theme.StitchTextStyles
+import com.efe.alarm.ui.theme.bowSuffix
 import kotlinx.coroutines.delay
 import kotlin.math.ceil
 
@@ -437,7 +438,7 @@ fun WakeUpCheckModal(
                 Spacer(modifier = Modifier.height(18.dp))
 
                 PrimaryPinkButton(
-                    text = "Evet, Tamamen Uyanığım! 🎀",
+                    text = "Evet, Tamamen Uyanığım!" + palette.bowSuffix,
                     leadingIcon = Icons.Rounded.TaskAlt,
                     onClick = {
                         if (!actionTriggered) {

@@ -84,15 +84,8 @@ private fun CoquettePalette.toMaterialColorScheme(): ColorScheme {
 }
 
 /**
- * Base palette for the requested mode. AMOLED keeps the dark neon accents but swaps the
- * background to true black and the cards to near-black.
+ * Base palette for the requested preset (see [ThemePreset]).
  */
-private fun coquetteTargetPalette(darkTheme: Boolean, isAmoled: Boolean): CoquettePalette = when {
-    darkTheme && isAmoled -> amoledCoquettePalette()
-    darkTheme -> darkCoquettePalette()
-    else -> lightCoquettePalette()
-}
-
 /**
  * Animates every colour token of the palette so switches between Light Pink, Dark Neon and
  * AMOLED cross-fade as one coherent move instead of flashing text and borders.
@@ -153,13 +146,13 @@ private fun CoquettePalette.animated(enabled: Boolean): CoquettePalette {
 
 @Composable
 fun CoquetteTheme(
-    darkTheme: Boolean = false,
-    isAmoled: Boolean = false,
+    preset: ThemePreset = ThemePreset.LIGHT_PINK,
     animateSurfaces: Boolean = true,
     content: @Composable () -> Unit
 ) {
     val view = LocalView.current
-    val targetPalette = coquetteTargetPalette(darkTheme, isAmoled)
+    val darkTheme = preset.isDark
+    val targetPalette = preset.palette()
     val palette = targetPalette.animated(
         enabled = animateSurfaces && !view.isInEditMode
     )
@@ -210,16 +203,14 @@ fun StrictClockTheme(
     val themeMode by ThemeManager.themeMode.collectAsState()
     val isSystemDark = isSystemInDarkTheme()
 
-    val useDarkTheme = when (themeMode) {
-        "dark_neon", "Dark" -> true
-        "light_pink", "Light" -> false
-        "System" -> isSystemDark
-        else -> false
-    }
+    val preset = ThemePreset.fromStorage(
+        mode = themeMode,
+        isAmoled = isAmoled,
+        systemDark = isSystemDark
+    )
 
     CoquetteTheme(
-        darkTheme = useDarkTheme,
-        isAmoled = isAmoled,
+        preset = preset,
         content = content
     )
 }

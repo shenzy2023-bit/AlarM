@@ -92,3 +92,36 @@
 - **DO:** Keep Stroop test showcase ink colors and color-option swatches true to their real semantic colors (red, blue, green, etc.) for test validity, while styling the surrounding UI shell in pink.
 - **DON'T:** Use generic dark-mode neon, purple-to-blue gradients, or harsh pure-black (`#000000`) text—always use `#4A152B` for dark text.
 - **DON'T:** Add extra navigation tabs or unrequested marketing clutter; stick strictly to the components defined in each screen's prompt.
+
+---
+
+## 7. Fourth theme — Kort Gecesi (Court Night, navy + burnt orange)
+
+The app ships a fourth, **ornament-free** theme for users who don't want the pink coquette look.
+Full specification: [`DESIGN-COURT-NIGHT.md`](./DESIGN-COURT-NIGHT.md). Token source of truth:
+`ui/theme/StitchCoquetteTokens.kt` → `CourtNightTokens` / `courtNightPalette()`.
+
+| Token | Hex | Note |
+| :--- | :--- | :--- |
+| `background` | `#0A101C` | Night-league navy canvas |
+| `cardSurface` | `#121B2D` | Card surface |
+| `surfaceSecondary` | `#1A2540` | Pills, icon badges |
+| `surfaceTint` | `#162036` | Chips / input fills |
+| `borderSubtle` | `#33456A` | Hairline (1.82:1 on card) |
+| `borderActive` | `#F97316` | Selection ring / focus |
+| `textPrimary` | `#F4F7FC` | 16.2:1 |
+| `textSecondary` | `#C6D2E4` | 11.4:1 |
+| `textMuted` | `#93A5BF` | 6.9:1 |
+| `textInverse` | `#0A101C` | Ink on orange (white would be 2.9:1) |
+| `primary` | `#F97316` | CTA, toggle, selected chip |
+| `primaryDeep` | `#FB923C` | Small accent text, gradient end |
+| `primarySoft` | `#FDBA74` | Disabled fill |
+| `accentCoral` (secondary) | `#60A5FA` | Court-line blue |
+| `success` / `danger` / `warning` | `#34D399` / `#FF6B6B` / `#FBBF24` | |
+
+**Rules**
+- **No ribbons.** `CoquettePalette.decoration == ThemeDecoration.PLAIN`: no `CoquetteBowGlyph`, no
+  `MiniBowBadge` bow, no `RibbonBanner` bow, no `🎀` suffix. Pills, dividers, dock, radii and copy
+  stay identical to the pink themes.
+- **Ink labels on orange.** Never white on `#F97316`.
+- Layout, spacing, motion timing and Turkish copy are untouched — this is a re-skin, not a redesign.

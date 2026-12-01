@@ -116,8 +116,10 @@ Only the 7 `MissionType` values (`MATH`, `TYPING`, `PATTERN`, `MEMORY`, `STROOP`
 - If you add or modify fields on `AlarmEntity`, you **must** increment the `@Database(version = ...)` in `AppDatabase.kt`, provide an explicit `Migration`, and update `AlarmMigrationAndDaoTest.kt`.
 
 ### 2. Design System & Theming
-- The app supports **Light Pink** (`StitchLightTokens`), **Dark Neon Pink** (`StitchDarkNeonTokens`) and **AMOLED Black** (`StitchAmoledTokens`) via `LocalCoquettePalette.current` (`CoquettePalette`).
+- The app supports **Light Pink** (`StitchLightTokens`), **Dark Neon Pink** (`StitchDarkNeonTokens`), **AMOLED Black** (`StitchAmoledTokens`) and **Court Night** (`CourtNightTokens`, navy + burnt orange) via `LocalCoquettePalette.current` (`CoquettePalette`). Theme selection is modelled by `ThemePreset` (4 presets) while storage stays `theme_mode` + `is_amoled` in DataStore — no preference migration.
+- **Ornament flag:** `CoquettePalette.decoration` (`ThemeDecoration.RIBBON` / `PLAIN`) is the single switch for coquette ribbons. `PLAIN` themes (Court Night) render no bow glyph and no `🎀` suffix: use `palette.showsRibbons` / `palette.bowSuffix`, never a literal `🎀` in a label.
 - **Do not hardcode colors** in UI composables; always use `LocalCoquettePalette.current` tokens and `StitchTextStyles` / `CoquetteComponents`.
+- **Court Night contrast:** `textInverse` is ink (`#0A101C`) because white on `#F97316` is only 2.9:1; ink is 6.8–8.1:1 across the CTA gradient. `StitchUiAndDockTest.courtNightPalette_meetsContrastBudget` enforces it.
 - **AMOLED rules** (`palette.isOled == true`): true-black `background`, near-black `cardSurface`, **no drop shadows** (invisible on OLED), separation comes from the rim-light border baked into `CoquetteCard` / `PrimaryPinkButton` / dock, and `surfaceSecondary` must stay near-black (`#170B12`) instead of the neon `#2E1422`. Any new surface that uses `shadow()` or a `linearGradient(cardSurface, surfaceSecondary)` must branch on `isOled`.
 - **Contrast budget:** AMOLED text tokens are tuned to clear WCAG AA on the near-black card (`TextMuted` 5.6:1, `PrimaryDeep` 6.5:1). `StitchUiAndDockTest` asserts these values — update the test only together with the token.
 - **Theme switching** cross-fades *all* palette tokens (320 ms) through `CoquetteTheme`; only `isDark` / `isOled` snap.

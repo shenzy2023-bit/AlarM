@@ -94,6 +94,43 @@ object StitchAmoledTokens {
     val Overlay = Color(0xB3000000)
 }
 
+/**
+ * Kort Gecesi (Court Night) — lacivert & turuncu koyu tema token'ları.
+ *
+ * Dark, masculine court-side palette: night-league navy canvas with a floodlight burnt orange
+ * accent and a single cool court-line blue. Every token maps 1-to-1 onto [CoquettePalette], so no
+ * screen has to change layout for this theme.
+ *
+ * Contrast notes against `CardSurface` (#121B2D):
+ * - `TextPrimary` 16.2:1, `TextSecondary` 11.4:1, `TextMuted` 6.9:1 -> AA on cards and pills.
+ * - `PrimaryDeep` 7.4:1 (small accent labels/icons).
+ * - `TextInverse` is *ink* (#0A101C): white on #F97316 is only 2.9:1, ink is 6.8-8.1:1 across the
+ *   CTA gradient, which is also the jersey-print look the theme is going for.
+ * - `BorderSubtle` 1.82:1 on the card: a hairline that separates navy surfaces without becoming a
+ *   grey outline (mirrors the AMOLED hairline's 1.71:1).
+ */
+object CourtNightTokens {
+    val Background = Color(0xFF0A101C)
+    val CardSurface = Color(0xFF121B2D)
+    val SurfaceSecondary = Color(0xFF1A2540)
+    val SurfaceTint = Color(0xFF162036)
+    val BorderSubtle = Color(0xFF33456A)
+    val BorderActive = Color(0xFFF97316)
+    val Shadow = Color(0xFF05090F)
+    val TextPrimary = Color(0xFFF4F7FC)
+    val TextSecondary = Color(0xFFC6D2E4)
+    val TextMuted = Color(0xFF93A5BF)
+    val TextInverse = Color(0xFF0A101C)
+    val Primary = Color(0xFFF97316)
+    val PrimaryDeep = Color(0xFFFB923C)
+    val PrimarySoft = Color(0xFFFDBA74)
+    val AccentCourtLine = Color(0xFF60A5FA)
+    val Success = Color(0xFF34D399)
+    val Danger = Color(0xFFFF6B6B)
+    val Warning = Color(0xFFFBBF24)
+    val Overlay = Color(0xB3050A12)
+}
+
 @Immutable
 data class CoquettePalette(
     val isDark: Boolean,
@@ -117,7 +154,12 @@ data class CoquettePalette(
     val warning: Color,
     val overlay: Color,
     /** True for the AMOLED palette: no drop shadows, rim-light borders, black glass. */
-    val isOled: Boolean = false
+    val isOled: Boolean = false,
+    /**
+     * Ornament language of the palette. Layout never changes; only ribbon ornaments are shown or
+     * suppressed (see [ThemeDecoration]).
+     */
+    val decoration: ThemeDecoration = ThemeDecoration.RIBBON
 )
 
 fun lightCoquettePalette(): CoquettePalette = CoquettePalette(
@@ -195,6 +237,37 @@ fun amoledCoquettePalette(): CoquettePalette = CoquettePalette(
     warning = StitchAmoledTokens.Warning,
     overlay = StitchAmoledTokens.Overlay,
     isOled = true
+)
+
+/**
+ * Court Night palette: navy canvas + burnt orange accent, ornament-free.
+ *
+ * Kept beside the three pink factories so settings previews, the ring screen and the theme itself
+ * can never drift apart.
+ */
+fun courtNightPalette(): CoquettePalette = CoquettePalette(
+    isDark = true,
+    background = CourtNightTokens.Background,
+    cardSurface = CourtNightTokens.CardSurface,
+    surfaceSecondary = CourtNightTokens.SurfaceSecondary,
+    surfaceTint = CourtNightTokens.SurfaceTint,
+    borderSubtle = CourtNightTokens.BorderSubtle,
+    borderActive = CourtNightTokens.BorderActive,
+    shadowPink = CourtNightTokens.Shadow,
+    textPrimary = CourtNightTokens.TextPrimary,
+    textSecondary = CourtNightTokens.TextSecondary,
+    textMuted = CourtNightTokens.TextMuted,
+    textInverse = CourtNightTokens.TextInverse,
+    primary = CourtNightTokens.Primary,
+    primaryDeep = CourtNightTokens.PrimaryDeep,
+    primarySoft = CourtNightTokens.PrimarySoft,
+    accentCoral = CourtNightTokens.AccentCourtLine,
+    success = CourtNightTokens.Success,
+    danger = CourtNightTokens.Danger,
+    warning = CourtNightTokens.Warning,
+    overlay = CourtNightTokens.Overlay,
+    isOled = false,
+    decoration = ThemeDecoration.PLAIN
 )
 
 val LocalCoquettePalette = staticCompositionLocalOf { lightCoquettePalette() }

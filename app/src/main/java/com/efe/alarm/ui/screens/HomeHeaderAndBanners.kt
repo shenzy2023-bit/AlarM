@@ -72,6 +72,9 @@ import com.efe.alarm.ui.theme.rememberSettledPulse
 import com.efe.alarm.ui.theme.PrimaryPinkButton
 import com.efe.alarm.ui.theme.StitchTextStyles
 import com.efe.alarm.ui.theme.TabularDigitsStyle
+import com.efe.alarm.ui.theme.bowSuffix
+import com.efe.alarm.ui.theme.showsRibbons
+import com.efe.alarm.ui.theme.LocalCoquettePalette
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.HazeStyle
 import dev.chrisbanes.haze.hazeChild
@@ -209,13 +212,15 @@ internal fun HomeTopHeader(
                             modifier = Modifier.size(19.dp)
                         )
                     }
-                    Text(
-                        text = "🎀",
-                        fontSize = 11.sp,
-                        modifier = Modifier
-                            .align(Alignment.TopEnd)
-                            .offset(x = 2.dp, y = (-2).dp)
-                    )
+                    if (LocalCoquettePalette.current.showsRibbons) {
+                        Text(
+                            text = "🎀",
+                            fontSize = 11.sp,
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .offset(x = 2.dp, y = (-2).dp)
+                        )
+                    }
                 }
 
                 Text(
@@ -576,7 +581,7 @@ internal fun QuickMissionTestTray(
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Text(
-                text = "Tatlı Görev Testi 🎀",
+                text = "Tatlı Görev Testi" + LocalCoquettePalette.current.bowSuffix,
                 color = palette.textPrimary,
                 style = StitchTextStyles.H2
             )

@@ -16,6 +16,7 @@ import com.efe.alarm.service.AlarmScheduler
 import com.efe.alarm.service.AlarmService
 import com.efe.alarm.ui.theme.DockTab
 import com.efe.alarm.ui.theme.ThemeManager
+import com.efe.alarm.ui.theme.ThemePreset
 import com.efe.alarm.utils.AlarmUtils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -471,6 +472,14 @@ class AlarmViewModel(
 
     fun setThemeMode(mode: String) {
         ThemeManager.setThemeMode(mode)
+    }
+
+    /**
+     * Applies one of the four theme presets (Açık Pembe / Koyu Neon / AMOLED / Kort Gecesi).
+     * Persistence and app-wide state live in [ThemeManager].
+     */
+    fun setThemePreset(preset: ThemePreset) {
+        ThemeManager.setPreset(preset)
     }
 
     /**

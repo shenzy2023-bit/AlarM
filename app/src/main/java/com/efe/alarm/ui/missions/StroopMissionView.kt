@@ -48,6 +48,7 @@ import com.efe.alarm.ui.theme.CoquetteCard
 import com.efe.alarm.ui.theme.LocalCoquettePalette
 import com.efe.alarm.ui.theme.RibbonBanner
 import com.efe.alarm.ui.theme.StitchTextStyles
+import com.efe.alarm.ui.theme.bowSuffix
 
 private fun parseStroopSubMode(raw: String): StroopSubMode = when (raw.trim().lowercase()) {
     "word_meaning", "meaning", "kelime", "kelime_anlami" -> StroopSubMode.WORD_MEANING
@@ -116,7 +117,7 @@ fun StroopMissionView(
     ) {
         MissionSubModeTabs(
             items = listOf(
-                StroopSubMode.INK_COLOR to "Harf Rengi Modu 🎀",
+                StroopSubMode.INK_COLOR to "Harf Rengi Modu" + palette.bowSuffix,
                 StroopSubMode.WORD_MEANING to "Kelime Anlamı"
             ),
             selected = activeSubMode,

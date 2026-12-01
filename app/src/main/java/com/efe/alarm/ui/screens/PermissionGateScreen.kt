@@ -66,6 +66,7 @@ import com.efe.alarm.ui.theme.Motion
 import com.efe.alarm.ui.theme.PrimaryPinkButton
 import com.efe.alarm.ui.theme.RibbonBanner
 import com.efe.alarm.ui.theme.StitchTextStyles
+import com.efe.alarm.ui.theme.bowSuffix
 import com.efe.alarm.utils.PermissionHelper
 
 /**
@@ -292,7 +293,7 @@ fun PermissionGateScreen(onDismiss: () -> Unit) {
                 )
 
                 PrimaryPinkButton(
-                    text = if (status.allGranted) "Devam Et ✨" else "Tüm İzinleri Tek Seferde Ver 🎀",
+                    text = if (status.allGranted) "Devam Et ✨" else "Tüm İzinleri Tek Seferde Ver" + palette.bowSuffix,
                     leadingIcon = Icons.Rounded.Verified,
                     onClick = { grantNextMissingOrFinish() },
                     modifier = Modifier.fillMaxWidth()

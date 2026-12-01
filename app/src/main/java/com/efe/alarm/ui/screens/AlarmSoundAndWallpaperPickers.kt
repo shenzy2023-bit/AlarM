@@ -57,6 +57,8 @@ import com.efe.alarm.ui.theme.LaceDivider
 import com.efe.alarm.ui.theme.PinkToggleSwitch
 import com.efe.alarm.ui.theme.StitchTextStyles
 import com.efe.alarm.ui.theme.TabularDigitsStyle
+import com.efe.alarm.ui.theme.bowSuffix
+import com.efe.alarm.ui.theme.LocalCoquettePalette
 import com.efe.alarm.utils.MediaUtils
 import java.util.Locale
 
@@ -433,7 +435,7 @@ internal fun WallpaperThemeSectionCard(
                     )
                 )
                 Text(
-                    text = label.ifBlank { "Tatlı Sabah Uyanışı 🎀" },
+                    text = label.ifBlank { "Tatlı Sabah Uyanışı" + LocalCoquettePalette.current.bowSuffix },
                     color = previewSubColor,
                     style = StitchTextStyles.Caption.copy(fontWeight = FontWeight.Bold),
                     maxLines = 1,

@@ -7,6 +7,12 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
+/**
+ * Single bridge between DataStore and the Compose theme.
+ *
+ * Storage format is unchanged (`theme_mode` string + `is_amoled` boolean), so [ThemePreset] can add
+ * themes without a preference migration.
+ */
 object ThemeManager {
     private var repository: UserPreferencesRepository? = null
     private var scope: CoroutineScope? = null
@@ -39,9 +45,36 @@ object ThemeManager {
     fun setThemeMode(mode: String) {
         _themeMode.value = mode
         scope?.launch { repository?.saveThemeMode(mode) }
-        // AMOLED is a dark-only layer; switching to a light palette must clear it.
-        if ((mode == "Light" || mode == "light_pink") && _isAmoled.value) {
+        // AMOLED is a dark-neon-only layer; any other palette must clear it.
+        if (mode != "dark_neon" && _isAmoled.value) {
             setAmoledMode(false)
+        }
+    }
+
+    /**
+     * Applies one of the four presets.
+     *
+     * AMOLED is only valid on top of Dark Neon, so selecting any other preset clears the flag;
+     * selecting AMOLED writes `dark_neon` + `is_amoled = true`.
+     */
+    fun setPreset(preset: ThemePreset) {
+        when (preset) {
+            ThemePreset.AMOLED -> {
+                setThemeMode("dark_neon")
+                setAmoledMode(true)
+            }
+            ThemePreset.LIGHT_PINK -> {
+                setThemeMode("light_pink")
+                setAmoledMode(false)
+            }
+            ThemePreset.DARK_NEON -> {
+                setThemeMode("dark_neon")
+                setAmoledMode(false)
+            }
+            ThemePreset.COURT_NIGHT -> {
+                setThemeMode("court_night")
+                setAmoledMode(false)
+            }
         }
     }
 }

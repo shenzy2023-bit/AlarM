@@ -67,6 +67,9 @@ import com.efe.alarm.ui.theme.Motion
 import com.efe.alarm.ui.theme.PinkToggleSwitch
 import com.efe.alarm.ui.theme.StitchTextStyles
 import com.efe.alarm.ui.theme.TabularDigitsStyle
+import com.efe.alarm.ui.theme.bowSuffix
+import com.efe.alarm.ui.theme.showsRibbons
+import com.efe.alarm.ui.theme.LocalCoquettePalette
 import com.efe.alarm.utils.AlarmUtils
 import java.util.Locale
 
@@ -318,7 +321,9 @@ internal fun AlarmLabelSectionCard(
                 )
             },
             trailingIcon = {
-                Text(text = "🎀", fontSize = 16.sp)
+                if (LocalCoquettePalette.current.showsRibbons) {
+                    Text(text = "🎀", fontSize = 16.sp)
+                }
             },
             textStyle = StitchTextStyles.Body.copy(
                 color = palette.textPrimary,
@@ -717,7 +722,7 @@ internal fun DifficultyAndRoundsSectionCard(
         ) {
             val options = listOf(
                 MissionDifficulty.EASY to "Kolay",
-                MissionDifficulty.MEDIUM to "Orta 🎀",
+                MissionDifficulty.MEDIUM to "Orta" + LocalCoquettePalette.current.bowSuffix,
                 MissionDifficulty.HARD to "Zor 🔥"
             )
             options.forEach { (difficulty, text) ->
