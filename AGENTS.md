@@ -1,14 +1,14 @@
 # AGENTS.md
 
-This file provides guidance to AI coding agents and contributors working in `.`.
+This file provides guidance to AI coding agents and contributors working in this repository.
 
 ## Project Overview
 
-**AlarM** (package `com.efe.alarm`) is an Android alarm clock application built with Kotlin, Jetpack Compose, and Material 3. It enforces wake-up accountability through 7 cognitive/reflex dismissal missions, volume lock, progressive volume, optional 3-minute wake-up re-verification, Device Admin uninstall protection, and an Accessibility-based anti-power-off guard.
+**AlarM** (package `com.efe.alarm`) is an Android alarm clock application built with Kotlin, Jetpack Compose, and Material 3. It enforces wake-up accountability through 7 cognitive/reflex dismissal missions, volume lock, progressive volume, optional 3-minute wake-up re-verification, and an Accessibility-based anti-power-off guard. There is **no** Device Admin/uninstall blocker and **no** network access: everything is on-device.
 
 The codebase evolved from `Hotaro26/Mascot` and was recently unified with the Google Stitch **"Sweet Pink & Ribbon Coquette"** UI (`feat/stitch-coquette-merge`).
 
-> **Note on `README.md`:** `README.md` still references legacy Mascot features (ML Kit AI object detection, QR code scanning, Flashbang). Those features have been removed and replaced by the 7 missions in `MissionType`. Always treat the code in `app/src/` and specs in `alarm-prompts/` as the source of truth.
+> **Note on `README.md`:** the README is a user-facing overview; the legacy Mascot features it used to advertise (ML Kit object detection, QR scanning, Flashbang, Device Admin "Invincible Mode") are gone and replaced by the 7 missions in `MissionType`. Always treat the code in `app/src/` and the specs in `alarm-prompts/` as the source of truth. Security posture and data handling are documented in `SECURITY.md` and `PRIVACY.md` — keep them in sync when permissions or storage change.
 
 ---
 
@@ -27,7 +27,7 @@ The codebase evolved from `Hotaro26/Mascot` and was recently unified with the Go
 
 ## Common Commands
 
-Run from the repository root (`.`):
+Run from the repository root:
 
 ```bash
 # Run all unit & Robolectric/Compose UI tests
@@ -62,6 +62,7 @@ app/src/main/java/com/efe/alarm/
 ├── domain/missions/
 │   ├── MissionModels.kt          # MissionType (7 missions) & MissionDifficulty (EASY, MEDIUM, HARD)
 │   ├── MissionShuffleUtils.kt    # Shared non-identical shuffle + rotation fallback helper
+│   ├── SnoozePolicy.kt           # Single source of truth for "snooze is a privilege" (UI + action path)
 │   ├── MathMissionEngine.kt      # Classic, Missing operand, Comparison sub-modes
 │   ├── TypingMissionEngine.kt    # Phrase / attention code typing
 │   ├── PatternMissionEngine.kt   # Sequential tap ordering
@@ -93,11 +94,14 @@ app/src/main/java/com/efe/alarm/
 └── utils/
     ├── AlarmUtils.kt             # Next trigger time calculation & formatting
     ├── MediaUtils.kt             # Ringtone/sound playback helpers
-    └── PermissionHelper.kt       # Exact alarm, notifications, battery optimization, device admin, accessibility checks
+    └── PermissionHelper.kt       # Exact alarm, notifications, battery optimization, accessibility checks
 ```
 
 ### Reference & Design Directories
 - `alarm-prompts/`: Turkish UI/UX design specifications (`DESIGN.md`, `00`–`12`) for each screen and mission.
+- `docs/licenses/`: third-party license texts (e.g. `PlusJakartaSans-OFL.txt` for the bundled typeface).
+- `docs/assets/`: source artwork (mascot icons) that is not shipped in the APK.
+- `SECURITY.md` / `PRIVACY.md`: vulnerability reporting process and the on-device-only data story.
 - `docs/perf/`: performance budget, measurement method and the regressions fixed in review.
 - `docs/superpowers/plans/`: Architectural and merge implementation plans.
 - `app/src/test/java/com/efe/alarm/`:
@@ -149,7 +153,12 @@ Only the 7 `MissionType` values (`MATH`, `TYPING`, `PATTERN`, `MEMORY`, `STROOP`
 - **UI Routing Priority:** `StrictClockApp.kt` enforces a strict priority stack (`AlarmRingingScreen` > `WakeUpCheckModal` > `PermissionGateScreen` > `MissionRunnerScreen` preview > `UtilityOverlay` > `CoquetteDockBar` tabs). Preserve this order so active alarms cannot be bypassed.
 
 ### 6. Background Services, Security & Permissions
-- **Emergency PIN (`UserPreferencesRepository`):** PINs must be at least 4 characters and hashed with `PBKDF2WithHmacSHA256` (100,000 iterations, 16-byte random salt). Failed attempts are tracked via `recordPinAttemptResult` (5 failures trigger a 30-second lockout).
+- **Emergency PIN (`UserPreferencesRepository`):** new PINs must be at least `MIN_PIN_LENGTH` (6) characters and are stored only as `PBKDF2WithHmacSHA256` hashes (100,000 iterations, 16-byte per-PIN salt, constant-time `MessageDigest.isEqual` compare). Legacy unsalted SHA-256 values migrate on first successful verification via `writePinHash` (which intentionally skips the length rule so short legacy PINs still upgrade). `recordPinAttemptResult` keeps an escalating ladder in DataStore — 5 wrong guesses per level, waits of 30 s → 5 min → 30 min → 1 h — and ignores attempts while a lockout is active.
+- **Snooze limit (`SnoozePolicy`):** `AlarmViewModel.snoozeRingingAlarm` must check `SnoozePolicy.canSnooze(...)` *before* `stopService`. Hiding the button in the UI is never enough; without the guard an alarm could be dismissed for free.
+- **No network / no cloud:** the app must not declare `INTERNET` or add analytics/Firebase unless a privacy review lands with it. There is no `google-services.json` and no `firestore.rules` to keep in sync today.
+- **Fonts are bundled:** `res/font/plus_jakarta_sans_*.ttf` (SIL OFL, see `docs/licenses/`) back `PlusJakartaSansFontFamily`. Do **not** reintroduce `ui-text-google-fonts` / `GoogleFont.Provider` with `certificates = emptyList()`.
+- **Notifications:** alarm notifications use `VISIBILITY_PRIVATE`, so the user-defined alarm label stays off the lock screen. Keep it private unless a public version is supplied.
+- **Accessibility scope:** `accessibility_service_config.xml` restricts `packageNames` to the SystemUI power-menu packages and keeps `canRetrieveWindowContent="false"`; widen it only with a matching `AntiPowerOffService` change.
 - **Anti-Power-Off (`AntiPowerOffService`):** Only intercepts `com.android.systemui` power/shutdown dialogs when `AlarmService.isRinging` is `true`, throttled to 500ms. **Never** intercept events where `event.packageName == this.packageName`, or internal dialogs like `EmergencyPinDialog` will be dismissed.
 - **BroadcastReceivers (`AlarmReceiver`, `WakeUpCheckReceiver`):** Use `goAsync()` with `withTimeout` when accessing Room/DataStore, and always fall back to a high-priority notification if `startForegroundService` throws on background restrictions.
 - **Launcher Aliases:** `MainActivity` is launched through 5 `activity-alias` entries (`AliasIcon1`..`AliasIcon5`) in `AndroidManifest.xml` to support dynamic mascot app icons. Keep `MainActivity` `exported="false"` and preserve the aliases.
