@@ -63,6 +63,7 @@ import com.efe.alarm.ui.theme.MiniBowBadge
 import com.efe.alarm.ui.theme.PrimaryPinkButton
 import com.efe.alarm.ui.theme.RibbonBanner
 import com.efe.alarm.ui.theme.StitchTextStyles
+import com.efe.alarm.ui.theme.bowSuffix
 
 private data class MissionSelectionState(
     val difficulty: MissionDifficulty = MissionDifficulty.MEDIUM,
@@ -250,7 +251,7 @@ private fun MissionHubCard(
                 modifier = Modifier.weight(1f)
             )
             DifficultyPill(
-                label = "Orta 🎀",
+                label = "Orta" + palette.bowSuffix,
                 selected = selectedDifficulty == MissionDifficulty.MEDIUM,
                 onClick = { onSelectDifficulty(MissionDifficulty.MEDIUM) },
                 modifier = Modifier.weight(1f)

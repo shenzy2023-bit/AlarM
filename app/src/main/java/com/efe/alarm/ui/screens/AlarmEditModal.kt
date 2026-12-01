@@ -64,6 +64,7 @@ import com.efe.alarm.ui.theme.LaceDivider
 import com.efe.alarm.ui.theme.LocalCoquettePalette
 import com.efe.alarm.ui.theme.PrimaryPinkButton
 import com.efe.alarm.ui.theme.StitchTextStyles
+import com.efe.alarm.ui.theme.bowSuffix
 import com.efe.alarm.utils.MediaUtils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -487,7 +488,7 @@ private fun ModalTopBar(
                 }
                 Column {
                     Text(
-                        text = if (isNewAlarm) "Yeni Alarm Kur 🎀" else "Alarmı Düzenle 🎀",
+                        text = if (isNewAlarm) "Yeni Alarm Kur" + palette.bowSuffix else "Alarmı Düzenle" + palette.bowSuffix,
                         color = palette.textPrimary,
                         style = StitchTextStyles.H2.copy(fontWeight = FontWeight.ExtraBold),
                         maxLines = 1,
@@ -566,7 +567,7 @@ private fun ModalBottomActionBar(
                 }
 
                 PrimaryPinkButton(
-                    text = "Alarmı Kaydet 🎀",
+                    text = "Alarmı Kaydet" + palette.bowSuffix,
                     onClick = onSaveClick,
                     modifier = Modifier.weight(2f)
                 )

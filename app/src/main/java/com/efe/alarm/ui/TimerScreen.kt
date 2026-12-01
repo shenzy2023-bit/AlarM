@@ -87,6 +87,7 @@ import com.efe.alarm.service.TimerManager
 import com.efe.alarm.service.TimerService
 import com.efe.alarm.ui.theme.LocalCoquettePalette
 import com.efe.alarm.ui.theme.StitchTextStyles
+import com.efe.alarm.ui.theme.bowSuffix
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
@@ -626,7 +627,7 @@ private fun TimerCompletionBanner(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
-                text = "Süre Doldu! 🎀",
+                text = "Süre Doldu!" + palette.bowSuffix,
                 style = StitchTextStyles.H2.copy(fontSize = 22.sp),
                 color = palette.primaryDeep
             )

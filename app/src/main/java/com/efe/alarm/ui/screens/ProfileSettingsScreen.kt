@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
@@ -39,6 +40,7 @@ import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Security
+import androidx.compose.material.icons.rounded.SportsBasketball
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -90,7 +92,9 @@ import com.efe.alarm.ui.theme.PinkToggleSwitch
 import com.efe.alarm.ui.theme.PrimaryPinkButton
 import com.efe.alarm.ui.theme.RibbonBanner
 import com.efe.alarm.ui.theme.StitchTextStyles
+import com.efe.alarm.ui.theme.ThemePreset
 import com.efe.alarm.ui.theme.amoledCoquettePalette
+import com.efe.alarm.ui.theme.courtNightPalette
 import com.efe.alarm.ui.theme.darkCoquettePalette
 import com.efe.alarm.ui.theme.lightCoquettePalette
 import com.efe.alarm.utils.PermissionHelper
@@ -136,10 +140,11 @@ fun ProfileSettingsScreen(
     }
 
     val hasPinConfigured = emergencyPinHash.isNotBlank()
-    val isDarkSelected = themeMode == "dark_neon" || themeMode.equals("Dark", ignoreCase = true)
+    val currentPreset = ThemePreset.fromStorage(themeMode, isAmoled)
     val lightPreview = remember { lightCoquettePalette() }
     val darkPreview = remember { darkCoquettePalette() }
     val amoledPreview = remember { amoledCoquettePalette() }
+    val courtPreview = remember { courtNightPalette() }
 
     Column(
         modifier = Modifier
@@ -198,53 +203,49 @@ fun ProfileSettingsScreen(
                     style = StitchTextStyles.H2
                 )
                 MiniBowBadge(
-                    text = when {
-                        isDarkSelected && isAmoled -> "AMOLED Siyah"
-                        isDarkSelected -> "Koyu Neon"
-                        else -> "Coquette Pembe"
-                    }
+                    text = currentPreset.titleTr
                 )
             }
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                ThemeChoiceTile(
-                    title = "Açık Pembe",
-                    icon = Icons.Rounded.LightMode,
-                    selected = !isDarkSelected && !isAmoled,
-                    previewPalette = lightPreview,
-                    onClick = {
-                        viewModel.setThemeMode("light_pink")
-                        viewModel.setAmoledMode(false)
-                    },
-                    modifier = Modifier.weight(1f)
-                )
-                ThemeChoiceTile(
-                    title = "Koyu Neon",
-                    icon = Icons.Rounded.DarkMode,
-                    selected = isDarkSelected && !isAmoled,
-                    previewPalette = darkPreview,
-                    onClick = {
-                        viewModel.setThemeMode("dark_neon")
-                        viewModel.setAmoledMode(false)
-                    },
-                    modifier = Modifier.weight(1f)
-                )
-                ThemeChoiceTile(
-                    title = "AMOLED Siyah",
-                    icon = Icons.Rounded.Contrast,
-                    selected = isDarkSelected && isAmoled,
-                    previewPalette = amoledPreview,
-                    onClick = {
-                        viewModel.setThemeMode("dark_neon")
-                        viewModel.setAmoledMode(true)
-                    },
-                    modifier = Modifier.weight(1f)
-                )
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                ThemeTileRow {
+                    ThemeChoiceTile(
+                        title = "Açık Pembe",
+                        icon = Icons.Rounded.LightMode,
+                        selected = currentPreset == ThemePreset.LIGHT_PINK,
+                        previewPalette = lightPreview,
+                        onClick = { viewModel.setThemePreset(ThemePreset.LIGHT_PINK) },
+                        modifier = Modifier.weight(1f)
+                    )
+                    ThemeChoiceTile(
+                        title = "Koyu Neon",
+                        icon = Icons.Rounded.DarkMode,
+                        selected = currentPreset == ThemePreset.DARK_NEON,
+                        previewPalette = darkPreview,
+                        onClick = { viewModel.setThemePreset(ThemePreset.DARK_NEON) },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                ThemeTileRow {
+                    ThemeChoiceTile(
+                        title = "AMOLED Siyah",
+                        icon = Icons.Rounded.Contrast,
+                        selected = currentPreset == ThemePreset.AMOLED,
+                        previewPalette = amoledPreview,
+                        onClick = { viewModel.setThemePreset(ThemePreset.AMOLED) },
+                        modifier = Modifier.weight(1f)
+                    )
+                    ThemeChoiceTile(
+                        title = "Kort Gecesi",
+                        icon = Icons.Rounded.SportsBasketball,
+                        selected = currentPreset == ThemePreset.COURT_NIGHT,
+                        previewPalette = courtPreview,
+                        onClick = { viewModel.setThemePreset(ThemePreset.COURT_NIGHT) },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
             }
         }
 
@@ -610,6 +611,21 @@ fun ProfileSettingsScreen(
             onDismiss = { showPinSetupDialog = false }
         )
     }
+}
+
+/**
+ * One row of the 2x2 theme grid. Kept as a helper so all four tiles share the exact same
+ * spacing and weight behaviour the three-tile row used to have.
+ */
+@Composable
+private fun ThemeTileRow(
+    content: @Composable RowScope.() -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        content = content
+    )
 }
 
 @Composable

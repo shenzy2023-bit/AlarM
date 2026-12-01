@@ -252,6 +252,8 @@ fun MiniBowBadge(
     borderColor: Color = LocalCoquettePalette.current.borderSubtle
 ) {
     val palette = LocalCoquettePalette.current
+    // The coquette bow is the one ornament the Court Night palette removes; the pill itself stays.
+    val renderBow = showBow && palette.showsRibbons
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(9999.dp),
@@ -266,7 +268,7 @@ fun MiniBowBadge(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center
         ) {
-            if (showBow) {
+            if (renderBow) {
                 CoquetteBowGlyph(
                     modifier = Modifier.size(15.dp),
                     ribbonColor = palette.primary,
@@ -274,7 +276,7 @@ fun MiniBowBadge(
                 )
             }
             if (!text.isNullOrBlank()) {
-                if (showBow) {
+                if (renderBow) {
                     Spacer(modifier = Modifier.width(5.dp))
                 }
                 Text(
@@ -308,6 +310,7 @@ fun RibbonBanner(
     borderColor: Color = LocalCoquettePalette.current.borderSubtle
 ) {
     val palette = LocalCoquettePalette.current
+    val renderBow = useBowGlyph && palette.showsRibbons
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(9999.dp),
@@ -332,7 +335,7 @@ fun RibbonBanner(
                     modifier = Modifier.size(15.dp)
                 )
                 Spacer(modifier = Modifier.width(6.dp))
-            } else if (useBowGlyph) {
+            } else if (renderBow) {
                 CoquetteBowGlyph(
                     modifier = Modifier.size(15.dp),
                     ribbonColor = palette.primary,

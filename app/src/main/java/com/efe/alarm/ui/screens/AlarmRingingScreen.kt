@@ -66,6 +66,8 @@ import com.efe.alarm.ui.theme.PrimaryPinkButton
 import com.efe.alarm.ui.theme.StitchDarkNeonTokens
 import com.efe.alarm.ui.theme.StitchLightTokens
 import com.efe.alarm.ui.theme.StitchTextStyles
+import com.efe.alarm.ui.theme.bowSuffix
+import com.efe.alarm.ui.theme.showsRibbons
 import com.efe.alarm.utils.MediaUtils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -249,7 +251,7 @@ fun AlarmRingingScreen(
                         )
                     )
             )
-        } else {
+        } else if (palette.showsRibbons) {
             // Soft coquette watermark keeping the gradient wallpaper from feeling empty.
             // Drawn before the scrolling Column so it always sits behind the content.
             CoquetteBowGlyph(
@@ -305,7 +307,7 @@ fun AlarmRingingScreen(
             Spacer(modifier = Modifier.height(18.dp))
 
             PrimaryPinkButton(
-                text = "Görevi Başlat 🎀",
+                text = "Görevi Başlat" + palette.bowSuffix,
                 leadingIcon = Icons.Rounded.PlayCircle,
                 onClick = { showMissionActive = true },
                 modifier = Modifier.fillMaxWidth()

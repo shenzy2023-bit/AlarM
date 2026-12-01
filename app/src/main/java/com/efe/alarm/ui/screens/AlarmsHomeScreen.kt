@@ -55,6 +55,7 @@ import com.efe.alarm.ui.theme.DockMetrics
 import com.efe.alarm.ui.theme.LocalCoquettePalette
 import com.efe.alarm.ui.theme.PrimaryPinkButton
 import com.efe.alarm.ui.theme.StitchTextStyles
+import com.efe.alarm.ui.theme.bowSuffix
 import com.efe.alarm.utils.AlarmUtils
 import com.efe.alarm.utils.PermissionHelper
 import dev.chrisbanes.haze.HazeState
@@ -324,7 +325,7 @@ fun AlarmsHomeScreen(
                     }
 
                     PrimaryPinkButton(
-                        text = "Yeni Görevli Alarm Kur 🎀",
+                        text = "Yeni Görevli Alarm Kur" + palette.bowSuffix,
                         leadingIcon = Icons.Rounded.AddCircle,
                         onClick = { viewModel.openNewAlarmModal() },
                         modifier = Modifier.fillMaxWidth()

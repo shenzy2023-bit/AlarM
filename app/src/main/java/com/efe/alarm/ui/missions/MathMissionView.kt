@@ -46,6 +46,7 @@ import com.efe.alarm.ui.theme.LocalCoquettePalette
 import com.efe.alarm.ui.theme.MiniBowBadge
 import com.efe.alarm.ui.theme.RibbonBanner
 import com.efe.alarm.ui.theme.StitchTextStyles
+import com.efe.alarm.ui.theme.bowSuffix
 
 private fun parseMathSubMode(raw: String): MathSubMode = when (raw.trim().lowercase()) {
     "missing", "eksik", "eksik_sayi" -> MathSubMode.MISSING
@@ -393,7 +394,7 @@ private fun CoquetteNumericKeypad(
         listOf("1", "2", "3"),
         listOf("4", "5", "6"),
         listOf("7", "8", "9"),
-        listOf("Sil", "0", "Onayla 🎀")
+        listOf("Sil", "0", "Onayla" + palette.bowSuffix)
     )
 
     Column(
