@@ -53,7 +53,7 @@ class AlarmReceiver : BroadcastReceiver() {
             ).apply {
                 description = "Görev kilitli tam zamanlı alarm bildirimleri"
                 setBypassDnd(true)
-                lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+                lockscreenVisibility = Notification.VISIBILITY_PRIVATE
             }
             manager.createNotificationChannel(channel)
         }
@@ -76,7 +76,7 @@ class AlarmReceiver : BroadcastReceiver() {
             .setContentText("Alarm zamanı! Görevi tamamlamak için dokunun.")
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
-            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setFullScreenIntent(pi, true)
             .setContentIntent(pi)
             .setAutoCancel(true)

@@ -4,4 +4,6 @@
     android:accessibilityFeedbackType="feedbackGeneric"
     android:accessibilityFlags="flagDefault"
     android:canRetrieveWindowContent="false"
+    android:notificationTimeout="500"
+    android:packageNames="com.android.systemui,com.samsung.android.globalactions,com.miui.powerkeeper,com.oplus.systemui"
     android:description="@string/accessibility_service_description" />

@@ -851,7 +851,7 @@ private fun EmergencyPinSetupDialog(
                     text = if (isClearOnly) {
                         "Kayıtlı acil durum PIN kodunu temizlemek için mevcut PIN kodunu doğrula."
                     } else {
-                        "Acil durumlarda alarmı durdurabilmek için 4-6 haneli bir sayısal PIN belirle."
+                        "Acil durumlarda alarmı durdurabilmek için 6-8 haneli bir sayısal PIN belirle."
                     },
                     color = palette.textSecondary,
                     style = StitchTextStyles.Body
@@ -890,7 +890,7 @@ private fun EmergencyPinSetupDialog(
                                 errorText = null
                             }
                         },
-                        label = { Text("Yeni PIN (4-6 rakam)") },
+                        label = { Text("Yeni PIN (6-8 rakam)") },
                         singleLine = true,
                         visualTransformation = PasswordVisualTransformation(),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
@@ -951,8 +951,8 @@ private fun EmergencyPinSetupDialog(
                 enabled = !isVerifying && !isLockedOut,
                 onClick = {
                     when {
-                        !isClearOnly && pin.length < 4 ->
-                            errorText = "PIN kodu en az 4 rakam olmalı."
+                        !isClearOnly && pin.length < 6 ->
+                            errorText = "PIN kodu en az 6 rakam olmalı."
                         !isClearOnly && pin != confirmPin ->
                             errorText = "Girilen PIN kodları eşleşmiyor."
                         hasExistingPin -> {

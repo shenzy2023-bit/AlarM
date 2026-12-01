@@ -111,19 +111,36 @@ class AlarmMigrationAndDaoTest {
     @Test
     fun userPreferences_pbkdf2PinAndPendingSnoozeIdWork() = runBlocking {
         val prefs = UserPreferencesRepository(context)
-        prefs.saveEmergencyPin("4829")
+        prefs.saveEmergencyPin("482915")
         val storedHash = prefs.emergencyPinHashFlow.first()
         assertTrue(storedHash.contains(":"))
-        assertTrue(prefs.verifyEmergencyPin("4829", storedHash))
-        assertTrue(!prefs.verifyEmergencyPin("0000", storedHash))
+        assertTrue(prefs.verifyEmergencyPin("482915", storedHash))
+        assertTrue(!prefs.verifyEmergencyPin("000000", storedHash))
+
+        // 5-character PINs are rejected by the strengthened policy.
+        val rejected = runCatching { prefs.saveEmergencyPin("12345") }.isFailure
+        assertTrue("Expected a 5-character PIN to be rejected by saveEmergencyPin", rejected)
+        assertTrue(prefs.verifyEmergencyPin("482915", prefs.emergencyPinHashFlow.first()))
 
         val now = 1_700_000_000_000L
         repeat(5) {
             prefs.recordPinAttemptResult(success = false, nowMs = now)
         }
-        assertTrue(prefs.pinLockoutUntilMsFlow.first() >= now + 30_000L)
+        assertEquals(now + 30_000L, prefs.pinLockoutUntilMsFlow.first())
 
-        prefs.recordPinAttemptResult(success = true, nowMs = now + 40_000L)
+        // While the lockout is active, further attempts neither extend it nor consume the ladder.
+        prefs.recordPinAttemptResult(success = false, nowMs = now + 1_000L)
+        assertEquals(now + 30_000L, prefs.pinLockoutUntilMsFlow.first())
+
+        // The second exhausted block escalates to 5 minutes instead of staying flat at 30 seconds.
+        val afterFirstLockout = now + 30_001L
+        repeat(5) {
+            prefs.recordPinAttemptResult(success = false, nowMs = afterFirstLockout)
+        }
+        assertEquals(afterFirstLockout + 5 * 60_000L, prefs.pinLockoutUntilMsFlow.first())
+        assertEquals(0, prefs.pinFailedAttemptsFlow.first())
+
+        prefs.recordPinAttemptResult(success = true, nowMs = afterFirstLockout + 6 * 60_000L)
         assertEquals(0L, prefs.pinLockoutUntilMsFlow.first())
 
         prefs.savePendingSnooze(alarmId = 77, untilMs = now + 300_000L)
@@ -132,6 +149,17 @@ class AlarmMigrationAndDaoTest {
 
         prefs.saveEmergencyPin("")
         prefs.savePendingSnooze(-1, 0L)
+    }
+
+    @Test
+    fun lockoutLadder_escalatesAndSaturates() {
+        assertEquals(0L, UserPreferencesRepository.lockoutDurationMs(0))
+        assertEquals(30_000L, UserPreferencesRepository.lockoutDurationMs(1))
+        assertEquals(5 * 60_000L, UserPreferencesRepository.lockoutDurationMs(2))
+        assertEquals(30 * 60_000L, UserPreferencesRepository.lockoutDurationMs(3))
+        assertEquals(60 * 60_000L, UserPreferencesRepository.lockoutDurationMs(4))
+        // Level 5 and beyond stay at the one-hour ceiling.
+        assertEquals(60 * 60_000L, UserPreferencesRepository.lockoutDurationMs(9))
     }
 
     @Test

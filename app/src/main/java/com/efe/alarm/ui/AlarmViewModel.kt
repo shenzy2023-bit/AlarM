@@ -10,6 +10,7 @@ import androidx.lifecycle.viewModelScope
 import com.efe.alarm.data.AlarmEntity
 import com.efe.alarm.data.AlarmRepository
 import com.efe.alarm.data.UserPreferencesRepository
+import com.efe.alarm.domain.SnoozePolicy
 import com.efe.alarm.domain.missions.MissionDifficulty
 import com.efe.alarm.domain.missions.MissionType
 import com.efe.alarm.service.AlarmScheduler
@@ -395,6 +396,13 @@ class AlarmViewModel(
         snoozeMinutes: Int = 5,
         onFinished: () -> Unit = {}
     ) {
+        // Defence in depth: the ringing screen hides the snooze button once the limit is spent,
+        // but the limit itself is enforced here, before the alarm service is stopped. Without this
+        // guard any other caller could dismiss an alarm "for free" by snoozing past the limit.
+        if (!SnoozePolicy.canSnooze(AlarmService.currentSnoozeUsed, AlarmService.currentSnoozeLimit)) {
+            onFinished()
+            return
+        }
         val serviceAlarmId = AlarmService.currentAlarmId
         val effectiveId = if (alarmId > 0) alarmId else serviceAlarmId
         // Snapshot the companion state before stopService(), because

@@ -8,6 +8,7 @@ import android.os.Looper
 import androidx.test.core.app.ApplicationProvider
 import com.efe.alarm.StrictClockApplication
 import com.efe.alarm.data.AlarmEntity
+import com.efe.alarm.domain.SnoozePolicy
 import com.efe.alarm.service.WakeUpCheckReceiver
 import com.efe.alarm.ui.AlarmViewModel
 import com.efe.alarm.utils.AlarmUtils
@@ -244,6 +245,19 @@ class AlarmLogicAndBugFixTest {
         val text = AlarmUtils.formatTimeUntilTr(target, now)
         assertTrue(text.contains("7 sa"))
         assertTrue(text.contains("15 dk"))
+    }
+
+    @Test
+    fun snoozePolicy_blocksSnoozeOnceLimitIsSpent() {
+        // Remaining snoozes: the button and the action path both allow exactly this many.
+        assertTrue(SnoozePolicy.canSnooze(snoozeUsed = 0, snoozeLimit = 1))
+        assertTrue(SnoozePolicy.canSnooze(snoozeUsed = 1, snoozeLimit = 2))
+        assertTrue(!SnoozePolicy.canSnooze(snoozeUsed = 2, snoozeLimit = 2))
+
+        // Zero and negative limits never allow a snooze, and negative counters cannot grant one.
+        assertTrue(!SnoozePolicy.canSnooze(snoozeUsed = 0, snoozeLimit = 0))
+        assertTrue(!SnoozePolicy.canSnooze(snoozeUsed = 0, snoozeLimit = -1))
+        assertTrue(!SnoozePolicy.canSnooze(snoozeUsed = -3, snoozeLimit = -1))
     }
 
     @Suppress("DEPRECATION")

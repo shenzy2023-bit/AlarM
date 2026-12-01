@@ -13,9 +13,11 @@ import kotlinx.coroutines.withTimeout
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val action = intent.action
+        // Only system-protected boot/update broadcasts are accepted. Vendor "quickboot" actions
+        // are omitted on purpose: they are not protected and any app could spoof one to make the
+        // receiver re-arm alarms.
         if (action != Intent.ACTION_BOOT_COMPLETED &&
-            action != Intent.ACTION_MY_PACKAGE_REPLACED &&
-            action != ACTION_QUICKBOOT_POWERON
+            action != Intent.ACTION_MY_PACKAGE_REPLACED
         ) {
             return
         }
@@ -47,9 +49,5 @@ class BootReceiver : BroadcastReceiver() {
                 pendingResult.finish()
             }
         }
-    }
-
-    companion object {
-        private const val ACTION_QUICKBOOT_POWERON = "android.intent.action.QUICKBOOT_POWERON"
     }
 }
